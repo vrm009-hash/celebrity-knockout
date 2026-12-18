@@ -1,241 +1,584 @@
 
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+:root {
+  font-family: 'Inter', sans-serif;
+  color: #f7f5f0;
+  background: #090a0c;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --gold: #e6bd70;
+  --red: #e74444;
+  --muted: #96969b;
+  --panel: #151619;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
 }
 
-body {
-  background: #09090b;
-  color: #fff;
-  font-family: Arial, Helvetica, sans-serif;
+html {
+  scroll-behavior: smooth;
 }
 
-button {
+body {
+  min-width: 320px;
+  background: #090a0c;
+}
+
+button, input {
   font: inherit;
 }
 
+button, a {
+  -webkit-tap-highlight-color: transparent;
+}
+
 .app {
-  max-width: 1200px;
+  max-width: 1440px;
   margin: auto;
-  padding: 24px;
+  padding: 0 5%;
+  overflow: hidden;
 }
 
 .navbar {
+  height: 76px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 15px 0;
-  border-bottom: 1px solid #27272a;
+  border-bottom: 1px solid #27272b;
 }
 
 .logo {
-  font-size: 19px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: white;
+  text-decoration: none;
+  font-size: 15px;
   font-weight: 900;
-  letter-spacing: -1px;
+  letter-spacing: 1.2px;
 }
 
-.logo span {
-  color: #eab308;
+.logo b, .footer-logo b {
+  color: var(--gold);
 }
 
-.live {
-  color: #a1a1aa;
-  font-size: 11px;
-  letter-spacing: 1px;
+.logo-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  background: var(--gold);
+  color: #111;
+  border-radius: 8px;
+  font-size: 21px;
+  font-family: 'Barlow Condensed', sans-serif;
+}
+
+.nav-status {
+  color: #c5c2b9;
+  font-size: 10px;
+  letter-spacing: 1.7px;
+  font-weight: 700;
+}
+
+.nav-status i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  background: #e74444;
+  border-radius: 50%;
+  margin-right: 7px;
 }
 
 .hero {
+  min-height: 590px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
   text-align: center;
-  padding: 85px 15px 75px;
+  padding: 75px 10px 55px;
+  border-bottom: 1px solid #29292c;
+}
+
+.hero-glow {
+  position: absolute;
+  width: 500px;
+  height: 350px;
+  top: 80px;
+  background: radial-gradient(ellipse, #8b66251c, transparent 70%);
+  pointer-events: none;
 }
 
 .eyebrow {
-  color: #eab308;
-  font-size: 11px;
+  color: var(--gold);
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: 3px;
   margin-bottom: 20px;
 }
 
 .hero h1 {
-  font-size: clamp(48px, 9vw, 100px);
-  line-height: .95;
-  font-weight: 1000;
-  letter-spacing: -5px;
+  position: relative;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: clamp(64px, 10vw, 125px);
+  font-weight: 900;
+  line-height: .88;
+  letter-spacing: -2px;
 }
 
 .hero h1 span {
-  color: #eab308;
+  color: var(--gold);
 }
 
-.subtitle {
-  color: #a1a1aa;
-  margin-top: 25px;
-  font-size: 15px;
+.hero-copy {
+  color: #aaa9a5;
+  line-height: 1.9;
+  font-size: 14px;
+  margin-top: 28px;
 }
 
-.hero-count {
-  display: inline-block;
-  margin-top: 30px;
-  padding: 12px 20px;
-  border: 1px solid #3f3f46;
-  border-radius: 30px;
+.hero-button {
+  margin-top: 32px;
+  padding: 16px 27px;
+  background: var(--gold);
+  color: #111;
+  text-decoration: none;
   font-size: 11px;
-  letter-spacing: 2px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  border-radius: 4px;
+  transition: .2s;
 }
 
-.voting {
-  border-top: 1px solid #27272a;
-  padding-top: 45px;
+.hero-button:hover {
+  background: #f7d99f;
+  transform: translateY(-2px);
 }
 
-.section-heading {
+.hero-button span {
+  margin-left: 12px;
+}
+
+.hero-bottom {
+  width: 100%;
+  max-width: 700px;
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  margin-top: 70px;
+  color: #85858a;
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  font-weight: 800;
+}
+
+.competition {
+  padding: 75px 0 65px;
+}
+
+.competition-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 30px;
+  margin-bottom: 35px;
 }
 
-.section-heading h2 {
-  font-size: clamp(22px, 4vw, 34px);
+.competition-top .eyebrow {
+  margin-bottom: 10px;
 }
 
-.total {
-  color: #a1a1aa;
-  font-size: 12px;
+.competition-top h2 {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: clamp(38px, 6vw, 64px);
+  font-weight: 900;
+  line-height: 1;
+}
+
+.competition-top h2 span {
+  color: var(--gold);
+}
+
+.section-copy {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 12px;
+}
+
+.contestant-count {
+  width: 100px;
+  height: 100px;
+  border: 1px solid #4a402e;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.contestant-count strong {
+  font-family: 'Barlow Condensed', sans-serif;
+  color: var(--gold);
+  font-size: 38px;
+  line-height: 1;
+}
+
+.contestant-count span {
+  color: #aaa;
+  font-size: 8px;
+  letter-spacing: 1px;
+  margin-top: 5px;
+}
+
+.filter-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 22px;
+  padding: 12px 15px;
+  border: 1px solid #303034;
+  border-radius: 5px;
+  background: #111215;
+}
+
+.filter-bar input {
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: white;
+  width: 70%;
+  font-size: 13px;
+}
+
+.filter-bar input::placeholder {
+  color: #77777d;
+}
+
+.filter-bar span {
+  font-size: 9px;
+  color: var(--gold);
+  letter-spacing: 1px;
+  font-weight: 800;
 }
 
 .celebrity-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
 }
 
 .celebrity-card {
-  background: #18181b;
-  color: white;
-  border: 1px solid #27272a;
-  border-radius: 12px;
-  min-height: 125px;
-  padding: 15px;
-  text-align: left;
-  cursor: pointer;
-  transition: .2s;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 9px;
+  min-width: 0;
+  background: var(--panel);
+  border: 1px solid #292a2d;
+  border-radius: 8px;
+  overflow: hidden;
+  transition: transform .25s, border-color .25s;
 }
 
 .celebrity-card:hover {
-  border-color: #eab308;
-  transform: translateY(-3px);
+  transform: translateY(-5px);
+  border-color: #8c754c;
 }
 
 .celebrity-card.selected {
-  border: 2px solid #eab308;
-  background: #29220c;
+  border: 2px solid var(--red);
 }
 
-.number {
-  color: #71717a;
-  font-size: 10px;
+.portrait {
+  height: 260px;
+  position: relative;
+  background: linear-gradient(145deg, #29231a, #101114);
+  overflow: hidden;
 }
 
-.avatar {
-  background: #292524;
-  color: #eab308;
-  width: 34px;
-  height: 34px;
+.portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+  transition: transform .5s;
+}
+
+.celebrity-card:hover .portrait img {
+  transform: scale(1.06);
+}
+
+.portrait::after {
+  content: '';
+  position: absolute;
+  inset: 45% 0 0;
+  background: linear-gradient(transparent, #090a0cbb);
+  pointer-events: none;
+}
+
+.portrait-placeholder {
+  height: 100%;
   display: grid;
   place-items: center;
-  border-radius: 50%;
-  font-size: 11px;
-  font-weight: bold;
-}
-
-.celebrity-name {
-  font-size: 13px;
-  font-weight: bold;
-}
-
-.choice {
-  font-size: 9px;
-  color: #a1a1aa;
-  letter-spacing: 1px;
-}
-
-.selected .choice {
-  color: #eab308;
-}
-
-.vote-footer {
-  text-align: center;
-  padding: 40px 15px;
-  margin-top: 25px;
-  background: #18181b;
-  border-radius: 15px;
-}
-
-.vote-footer p {
-  color: #d4d4d8;
-  margin-bottom: 20px;
-}
-
-.vote-button {
-  background: #eab308;
-  color: #09090b;
-  border: none;
-  padding: 16px 30px;
-  border-radius: 7px;
+  color: var(--gold);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 75px;
   font-weight: 900;
+  background: radial-gradient(circle, #493b25, #17171a 70%);
+}
+
+.rank {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 2;
+  background: #090a0cbb;
+  border: 1px solid #ffffff35;
+  color: white;
+  padding: 6px 9px;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.portrait-tag {
+  position: absolute;
+  z-index: 2;
+  bottom: 13px;
+  left: 13px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+  color: var(--gold);
+}
+
+.card-info {
+  padding: 15px;
+}
+
+.card-info h3 {
+  font-size: 14px;
+  font-weight: 800;
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  line-height: 1.3;
+}
+
+.vote-out {
+  margin-top: 13px;
+  width: 100%;
+  border: 1px solid #813737;
+  background: #351819;
+  color: #ff7777;
+  padding: 12px 8px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1.3px;
+  cursor: pointer;
+  transition: .2s;
+}
+
+.vote-out:hover {
+  background: var(--red);
+  color: white;
+}
+
+.selected .vote-out {
+  background: var(--red);
+  border-color: var(--red);
+  color: white;
+}
+
+.selection-notice {
+  margin-top: 28px;
+  padding: 20px;
+  border: 1px solid #b74444;
+  background: #261416;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+}
+
+.selection-notice strong {
+  font-size: 14px;
+}
+
+.selection-notice p {
+  margin-top: 6px;
+  font-size: 12px;
+  color: #c1a6a6;
+}
+
+.selection-notice button {
+  border: 1px solid #9b5555;
+  background: transparent;
+  color: white;
+  padding: 10px 14px;
+  font-size: 10px;
   cursor: pointer;
 }
 
-.vote-button:disabled {
-  opacity: .4;
-  cursor: not-allowed;
-}
-
-.vote-footer small {
-  display: block;
-  color: #71717a;
-  margin-top: 15px;
-}
-
-footer {
+.voting-note {
+  color: #77777d;
   text-align: center;
-  padding: 40px 10px;
-  color: #71717a;
-  font-size: 10px;
+  margin-top: 35px;
+  font-size: 11px;
+  letter-spacing: .5px;
+}
+
+.footer {
+  border-top: 1px solid #29292c;
+  padding: 35px 0;
+  text-align: center;
+}
+
+.footer-logo {
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+}
+
+.footer p {
+  color: #aaa;
+  margin-top: 12px;
+  font-size: 9px;
   letter-spacing: 2px;
 }
 
-@media (max-width: 700px) {
+.footer span {
+  display: block;
+  color: #65656b;
+  font-size: 9px;
+  margin-top: 24px;
+}
+
+@media (max-width: 900px) {
+  .celebrity-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 13px;
+  }
+
+  .portrait {
+    height: 230px;
+  }
+}
+
+@media (max-width: 600px) {
   .app {
-    padding: 16px;
+    padding: 0 16px;
+  }
+
+  .navbar {
+    height: 65px;
+  }
+
+  .logo {
+    font-size: 12px;
+  }
+
+  .nav-status {
+    font-size: 8px;
+    letter-spacing: 1px;
   }
 
   .hero {
-    padding: 65px 5px;
+    min-height: 480px;
+    padding-top: 65px;
   }
 
   .hero h1 {
-    letter-spacing: -3px;
+    font-size: clamp(53px, 12vw, 76px);
+    letter-spacing: -1px;
+  }
+
+  .hero-copy {
+    font-size: 12px;
+  }
+
+  .hero-bottom {
+    margin-top: 55px;
+    font-size: 7px;
+    letter-spacing: .6px;
+  }
+
+  .competition {
+    padding-top: 55px;
+  }
+
+  .competition-top {
+    gap: 10px;
+  }
+
+  .competition-top h2 {
+    font-size: 39px;
+  }
+
+  .section-copy {
+    font-size: 11px;
+    line-height: 1.6;
+  }
+
+  .contestant-count {
+    width: 75px;
+    height: 75px;
+  }
+
+  .contestant-count strong {
+    font-size: 30px;
+  }
+
+  .contestant-count span {
+    font-size: 6px;
   }
 
   .celebrity-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 9px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 11px;
   }
 
-  .celebrity-card {
-    min-height: 120px;
-    padding: 12px;
+  .portrait {
+    height: 190px;
   }
 
-  .section-heading {
-    gap: 10px;
+  .card-info {
+    padding: 11px;
+  }
+
+  .card-info h3 {
+    font-size: 12px;
+    min-height: 32px;
+  }
+
+  .vote-out {
+    font-size: 9px;
+    padding: 11px 5px;
+  }
+
+  .rank {
+    top: 8px;
+    left: 8px;
+    padding: 5px 7px;
+  }
+
+  .portrait-tag {
+    bottom: 10px;
+    left: 9px;
+    font-size: 8px;
+  }
+}
+
+@media (max-width: 360px) {
+  .portrait {
+    height: 165px;
+  }
+
+  .competition-top h2 {
+    font-size: 33px;
   }
 }
