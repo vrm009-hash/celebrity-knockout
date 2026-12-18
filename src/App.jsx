@@ -173,9 +173,42 @@ export default function App() {
   const [voteReady, setVoteReady] = useState(false);
   const [voting, setVoting] = useState(false);
   const [notice, setNotice] = useState('');
-  const [nextVoteAt, setNextVoteAt] = useState(null);
   const [modalStatus, setModalStatus] = useState('confirm');
   const [modalMessage, setModalMessage] = useState('');
+
+  async function loadVoting() {
+    try {
+      const response = await fetch('/api/vote', {
+        cache: 'no-store'
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Voting unavailable');
+      }
+
+      const totals = {};
+
+      (data.votes || []).forEach(item => {
+        totals[item.celebrity_id] = Number(item.votes);
+      });
+
+      // Support the current round vote format as well.
+      (data.roundVotes || []).forEach(item => {
+        if (item.celebrity_id && totals[item.celebrity_id] === undefined) {
+          totals[item.celebrity_id] = Number(item.votes || 0);
+        }
+      });
+
+      setVotes(totals);
+      setCanVote(Boolean(data.canVote));
+      setVoteReady(true);
+      setNotice('');
+    } catch (error) {
+      setNotice('Voting service is unavailable. Please try again later.');
+      setVoteReady(true);
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -205,36 +238,17 @@ export default function App() {
       }
     }
 
-    async function loadVoting() {
-      try {
-        const response = await fetch('/api/vote');
-        const data = await response.json();
-
-        if (!response.ok) throw new Error(data.error || 'Voting unavailable');
-
-        if (active) {
-          const totals = {};
-          (data.votes || []).forEach(item => {
-            totals[item.celebrity_id] = Number(item.votes);
-          });
-
-          setVotes(totals);
-          setCanVote(Boolean(data.canVote));
-          setNextVoteAt(data.nextVoteAt || null);
-          setVoteReady(true);
-        }
-      } catch (error) {
-        if (active) {
-          setNotice('Voting service is unavailable. Please try again later.');
-          setVoteReady(true);
-        }
-      }
-    }
-
     loadPhotos();
     loadVoting();
 
-    return () => { active = false; };
+    const interval = setInterval(() => {
+      if (active) loadVoting();
+    }, 15000);
+
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
   }, []);
 
   const filtered = celebrities.filter(person =>
@@ -280,15 +294,14 @@ export default function App() {
         throw new Error(data.error || 'Your vote could not be submitted.');
       }
 
-      setVotes(previous => ({
-        ...previous,
-        [selected]: (previous[selected] || 0) + 1
-      }));
-
-      setCanVote(false);
-      setNextVoteAt(new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString());
       setModalStatus('success');
-      setModalMessage(`Your vote against ${selected} has been recorded successfully.`);
+      setModalMessage(
+        `Your vote against ${selected} has been recorded successfully.`
+      );
+
+      // Ask the backend for the real current vote totals and eligibility.
+      // Do not calculate a local 24-hour or 12-hour cooldown.
+      await loadVoting();
     } catch (error) {
       setModalStatus('error');
       setModalMessage(error.message);
@@ -384,6 +397,7 @@ export default function App() {
                     {(votes[person.name] || 0).toLocaleString()} votes
                   </p>
                   <button
+                    type="button"
                     className="vote-out"
                     disabled={!voteReady || !canVote || voting}
                     onClick={() => openConfirmation(person.name)}
@@ -404,15 +418,15 @@ export default function App() {
           <p className="voting-note">Connecting to voting system...</p>
         )}
 
-        {voteReady && !canVote && nextVoteAt && (
+        {voteReady && !canVote && (
           <p className="voting-note">
-            Your vote has been used. Your next vote is available after 24 hours.
+            Your vote has been used for this 12-hour round. You can vote again when the next round begins.
           </p>
         )}
 
         {voteReady && canVote && (
           <p className="voting-note">
-            One vote per browser every 24 hours.
+            One vote per browser per 12-hour round.
           </p>
         )}
       </section>
