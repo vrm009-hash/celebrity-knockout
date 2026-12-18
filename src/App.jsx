@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 const celebrities = [
   { name: 'Cristiano Ronaldo', field: 'FOOTBALL', wiki: 'Cristiano Ronaldo' },
@@ -7,23 +7,23 @@ const celebrities = [
   { name: 'Selena Gomez', field: 'MUSIC & ACTING', wiki: 'Selena Gomez' },
   { name: 'Taylor Swift', field: 'MUSIC', wiki: 'Taylor Swift' },
   { name: 'Virat Kohli', field: 'CRICKET', wiki: 'Virat Kohli' },
-  { name: 'Kylie Jenner', field: 'ENTERTAINMENT', wiki: 'Kylie Jenner' },
+  { name: 'Kylie Jenner', field: 'ENTREPRENEUR', wiki: 'Kylie Jenner' },
   { name: 'Ariana Grande', field: 'MUSIC', wiki: 'Ariana Grande' },
   { name: 'Dwayne Johnson', field: 'ACTING', wiki: 'Dwayne Johnson' },
   { name: 'Justin Bieber', field: 'MUSIC', wiki: 'Justin Bieber' },
   { name: 'Beyoncé', field: 'MUSIC', wiki: 'Beyoncé' },
   { name: 'Neymar Jr.', field: 'FOOTBALL', wiki: 'Neymar' },
   { name: 'Zendaya', field: 'ACTING', wiki: 'Zendaya' },
-  { name: 'Kim Kardashian', field: 'ENTERTAINMENT', wiki: 'Kim Kardashian' },
+  { name: 'Kim Kardashian', field: 'ENTREPRENEUR', wiki: 'Kim Kardashian' },
   { name: 'Kylian Mbappé', field: 'FOOTBALL', wiki: 'Kylian Mbappé' },
   { name: 'Rihanna', field: 'MUSIC', wiki: 'Rihanna' },
   { name: 'Billie Eilish', field: 'MUSIC', wiki: 'Billie Eilish' },
   { name: 'LeBron James', field: 'BASKETBALL', wiki: 'LeBron James' },
   { name: 'Shakira', field: 'MUSIC', wiki: 'Shakira' },
-  { name: 'Lisa', field: 'BLACKPINK', wiki: 'Lisa (rapper)' },
-  { name: 'Jennie', field: 'BLACKPINK', wiki: 'Jennie (singer)' },
-  { name: 'Rosé', field: 'BLACKPINK', wiki: 'Rosé (singer)' },
-  { name: 'Jisoo', field: 'BLACKPINK', wiki: 'Jisoo' },
+  { name: 'Lisa', field: 'MUSIC', wiki: 'Lisa (rapper)' },
+  { name: 'Jennie', field: 'MUSIC', wiki: 'Jennie (singer)' },
+  { name: 'Rosé', field: 'MUSIC', wiki: 'Rosé (singer)' },
+  { name: 'Jisoo', field: 'MUSIC & ACTING', wiki: 'Jisoo' },
   { name: 'MrBeast', field: 'CREATOR', wiki: 'MrBeast' },
   { name: 'Khaby Lame', field: 'CREATOR', wiki: 'Khaby Lame' },
   { name: 'David Beckham', field: 'FOOTBALL', wiki: 'David Beckham' },
@@ -32,7 +32,7 @@ const celebrities = [
   { name: 'Snoop Dogg', field: 'MUSIC', wiki: 'Snoop Dogg' },
   { name: 'Jennifer Lopez', field: 'MUSIC & ACTING', wiki: 'Jennifer Lopez' },
   { name: 'Miley Cyrus', field: 'MUSIC', wiki: 'Miley Cyrus' },
-  { name: 'Kendall Jenner', field: 'FASHION', wiki: 'Kendall Jenner' },
+  { name: 'Kendall Jenner', field: 'MODEL', wiki: 'Kendall Jenner' },
   { name: 'Cardi B', field: 'MUSIC', wiki: 'Cardi B' },
   { name: 'Alia Bhatt', field: 'ACTING', wiki: 'Alia Bhatt' },
   { name: 'Priyanka Chopra Jonas', field: 'ACTING', wiki: 'Priyanka Chopra' },
@@ -48,1013 +48,528 @@ const celebrities = [
   { name: 'IShowSpeed', field: 'CREATOR', wiki: 'IShowSpeed' }
 ];
 
+const gold = '#e4c17b';
+
 function initials(name) {
-  return name.split(' ').map(word => word[0]).join('').slice(0, 2);
+  return name.split(' ').filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
 }
 
-function getCountdown(target) {
+function countdown(target) {
   if (!target) return '--:--:--';
-
-  const normalized = target.includes('T')
-    ? target
-    : target.replace(' ', 'T') + 'Z';
-
-  const remaining = Math.max(0, new Date(normalized).getTime() - Date.now());
-
-  const hours = Math.floor(remaining / 3600000);
-  const minutes = Math.floor((remaining % 3600000) / 60000);
-  const seconds = Math.floor((remaining % 60000) / 1000);
-
-  return [hours, minutes, seconds]
-    .map(value => String(value).padStart(2, '0'))
-    .join(':');
+  const date = new Date(target.replace(' ', 'T') + 'Z');
+  const seconds = Math.max(0, Math.floor((date.getTime() - Date.now()) / 1000));
+  const h = String(Math.floor(seconds / 3600)).padStart(2, '0');
+  const m = String(Math.floor((seconds % 3600) / 60)).padStart(2, '0');
+  const s = String(seconds % 60).padStart(2, '0');
+  return `${h}:${m}:${s}`;
 }
-
-const overlay = {
-  position: 'fixed',
-  inset: 0,
-  zIndex: 9999,
-  background: 'rgba(0,0,0,0.91)',
-  backdropFilter: 'blur(14px)',
-  WebkitBackdropFilter: 'blur(14px)',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  padding: '18px',
-  overflowY: 'auto'
-};
-
-const panel = {
-  width: '100%',
-  maxWidth: '430px',
-  maxHeight: '90vh',
-  overflowY: 'auto',
-  background: 'linear-gradient(145deg,#20232b,#101116)',
-  border: '1px solid rgba(223,187,118,.55)',
-  borderRadius: '18px',
-  padding: '25px 22px',
-  textAlign: 'center',
-  boxShadow: '0 25px 90px rgba(0,0,0,.75)'
-};
-
-const goldButton = {
-  width: '100%',
-  border: 0,
-  borderRadius: '7px',
-  padding: '15px',
-  background: '#dfbb76',
-  color: '#17130b',
-  fontWeight: 900,
-  fontSize: '13px',
-  letterSpacing: '1px',
-  cursor: 'pointer',
-  marginBottom: '10px'
-};
-
-const darkButton = {
-  width: '100%',
-  border: '1px solid #555',
-  borderRadius: '7px',
-  padding: '13px',
-  background: 'transparent',
-  color: '#eee',
-  fontWeight: 800,
-  fontSize: '12px',
-  letterSpacing: '1px',
-  cursor: 'pointer'
-};
 
 export default function App() {
   const [photos, setPhotos] = useState({});
-  const [selected, setSelected] = useState(null);
-  const [search, setSearch] = useState('');
-  const [votes, setVotes] = useState({});
-  const [roundVotes, setRoundVotes] = useState({});
-  const [contestantStatus, setContestantStatus] = useState({});
-  const [eliminations, setEliminations] = useState([]);
   const [round, setRound] = useState(null);
   const [championship, setChampionship] = useState(null);
-  const [timeLeft, setTimeLeft] = useState('--:--:--');
-  const [tab, setTab] = useState('active');
+  const [roundVotes, setRoundVotes] = useState({});
+  const [lifetimeVotes, setLifetimeVotes] = useState({});
+  const [contestantStatus, setContestantStatus] = useState({});
+  const [eliminations, setEliminations] = useState([]);
   const [canVote, setCanVote] = useState(false);
-  const [voteReady, setVoteReady] = useState(false);
-  const [voting, setVoting] = useState(false);
-  const [notice, setNotice] = useState('');
-  const [modalStatus, setModalStatus] = useState('confirm');
+  const [timeLeft, setTimeLeft] = useState('--:--:--');
+  const [selected, setSelected] = useState(null);
+  const [search, setSearch] = useState('');
+  const [tab, setTab] = useState('active');
+  const [modal, setModal] = useState('');
   const [modalMessage, setModalMessage] = useState('');
+  const [voting, setVoting] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [revealRound, setRevealRound] = useState(null);
+  const revealedRoundId = useRef(null);
+
+  const loadVoting = async () => {
+    try {
+      const response = await fetch('/api/vote', { cache: 'no-store' });
+      const data = await response.json();
+
+      if (!response.ok) throw new Error(data.error || 'Could not load competition data.');
+
+      const rv = {};
+      (data.roundVotes || []).forEach(item => {
+        rv[item.celebrity_id] = Number(item.votes || 0);
+      });
+
+      const lv = {};
+      (data.votes || []).forEach(item => {
+        lv[item.celebrity_id] = Number(item.votes || 0);
+      });
+
+      const statuses = {};
+      (data.contestants || []).forEach(item => {
+        statuses[item.name] = Number(item.eliminated) === 1;
+      });
+
+      setRound(data.round || null);
+      setChampionship(data.championship || null);
+      setRoundVotes(rv);
+      setLifetimeVotes(lv);
+      setContestantStatus(statuses);
+      setEliminations(data.eliminations || []);
+      setCanVote(Boolean(data.canVote));
+
+      const completed = data.lastCompletedRound;
+      if (
+        completed?.id &&
+        Array.isArray(completed.eliminations) &&
+        completed.eliminations.length > 0
+      ) {
+        const id = String(completed.id);
+        let seen = '';
+        try {
+          seen = localStorage.getItem('ck_seen_completed_round') || '';
+        } catch {}
+
+        if (seen !== id && revealedRoundId.current !== id) {
+          revealedRoundId.current = id;
+          try {
+            localStorage.setItem('ck_seen_completed_round', id);
+          } catch {}
+          setRevealRound(completed);
+        }
+      }
+    } catch (error) {
+      console.error(error);
+      setModalMessage(error.message || 'Unable to connect to the competition.');
+      setModal('error');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    let active = true;
-
-    async function loadPhotos() {
-      try {
-        const titles = celebrities.map(person => person.wiki).join('|');
-        const url =
-          'https://en.wikipedia.org/w/api.php?action=query&format=json&prop=pageimages&piprop=thumbnail&pithumbsize=600&titles=' +
-          encodeURIComponent(titles) + '&origin=*';
-
-        const response = await fetch(url);
-        if (!response.ok) throw new Error('Photo request failed');
-
-        const data = await response.json();
-        const result = {};
-
-        Object.values(data.query.pages).forEach(page => {
-          if (page.thumbnail?.source) {
-            result[page.title.toLowerCase()] = page.thumbnail.source;
-          }
-        });
-
-        if (active) setPhotos(result);
-      } catch (error) {
-        console.error('Celebrity photos could not load:', error);
-      }
-    }
-
-    async function loadVoting() {
-      try {
-        const response = await fetch('/api/vote', { cache: 'no-store' });
-        const data = await response.json();
-
-        if (!response.ok) {
-          throw new Error(data.error || 'Voting unavailable');
-        }
-
-        if (!active) return;
-
-        const lifetimeTotals = {};
-        (data.votes || []).forEach(item => {
-          lifetimeTotals[item.celebrity_id] = Number(item.votes);
-        });
-
-        const currentRoundTotals = {};
-        (data.roundVotes || []).forEach(item => {
-          currentRoundTotals[item.celebrity_id] = Number(item.votes);
-        });
-
-        const status = {};
-        (data.contestants || []).forEach(item => {
-          status[item.name] = Boolean(item.eliminated);
-        });
-
-        setVotes(lifetimeTotals);
-        setRoundVotes(currentRoundTotals);
-        setContestantStatus(status);
-        setEliminations(data.eliminations || []);
-        setRound(data.round || null);
-        setChampionship(data.championship || null);
-        setCanVote(Boolean(data.canVote));
-        setVoteReady(true);
-        setNotice('');
-      } catch (error) {
-        if (active) {
-          setNotice('Voting service is temporarily unavailable. Please refresh shortly.');
-          setVoteReady(true);
-        }
-      }
-    }
-
-    loadPhotos();
     loadVoting();
-
-    const refresh = setInterval(loadVoting, 15000);
-
-    return () => {
-      active = false;
-      clearInterval(refresh);
-    };
+    const poll = setInterval(loadVoting, 15000);
+    return () => clearInterval(poll);
   }, []);
 
   useEffect(() => {
-    function updateClock() {
-      setTimeLeft(getCountdown(round?.endsAt));
-    }
-
-    updateClock();
-    const timer = setInterval(updateClock, 1000);
-
+    const timer = setInterval(() => {
+      setTimeLeft(countdown(round?.endsAt));
+    }, 1000);
+    setTimeLeft(countdown(round?.endsAt));
     return () => clearInterval(timer);
   }, [round]);
 
-  const activeCelebrities = celebrities.filter(
-    person => !contestantStatus[person.name]
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadPhotos() {
+      const results = {};
+      await Promise.all(celebrities.map(async person => {
+        try {
+          const url = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(person.wiki)}`;
+          const response = await fetch(url);
+          if (!response.ok) return;
+          const data = await response.json();
+          const photo = data.thumbnail?.source || data.originalimage?.source;
+          if (photo) results[person.name] = photo;
+        } catch {}
+      }));
+
+      if (!cancelled) setPhotos(results);
+    }
+
+    loadPhotos();
+    return () => { cancelled = true; };
+  }, []);
+
+  const activeCelebrities = useMemo(
+    () => celebrities.filter(person => !contestantStatus[person.name]),
+    [contestantStatus]
   );
 
-  const eliminatedCelebrities = celebrities.filter(
-    person => contestantStatus[person.name]
+  const eliminatedCelebrities = useMemo(
+    () => celebrities.filter(person => contestantStatus[person.name]),
+    [contestantStatus]
   );
 
-  const visibleCelebrities = (
-    tab === 'active'
-      ? activeCelebrities
-      : tab === 'eliminated'
-        ? eliminatedCelebrities
-        : celebrities
-  ).filter(person =>
-    person.name.toLowerCase().includes(search.toLowerCase())
+  const visibleCelebrities = useMemo(() => {
+    let list = tab === 'eliminated'
+      ? eliminatedCelebrities
+      : tab === 'all'
+        ? celebrities
+        : activeCelebrities;
+
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      list = list.filter(person =>
+        person.name.toLowerCase().includes(q) ||
+        person.field.toLowerCase().includes(q)
+      );
+    }
+    return list;
+  }, [tab, search, activeCelebrities, eliminatedCelebrities]);
+
+  const leaderboard = useMemo(
+    () => [...activeCelebrities].sort(
+      (a, b) => (roundVotes[b.name] || 0) - (roundVotes[a.name] || 0)
+    ),
+    [activeCelebrities, roundVotes]
   );
 
-  const totalLifetimeVotes = Object.values(votes).reduce(
-    (sum, count) => sum + count,
-    0
-  );
-
-  const totalRoundVotes = Object.values(roundVotes).reduce(
-    (sum, count) => sum + count,
-    0
-  );
-
+  const totalRoundVotes = Object.values(roundVotes).reduce((a, b) => a + b, 0);
+  const totalLifetimeVotes = Object.values(lifetimeVotes).reduce((a, b) => a + b, 0);
   const highestVotes = Math.max(0, ...Object.values(roundVotes));
+  const selectedPhoto = selected ? photos[selected.name] : null;
 
-  const leaderboard = celebrities
-    .filter(person => !contestantStatus[person.name])
-    .map((person, index) => ({
-      ...person,
-      originalIndex: index,
-      voteCount: roundVotes[person.name] || 0
-    }))
-    .sort((a, b) =>
-      b.voteCount - a.voteCount || a.originalIndex - b.originalIndex
-    )
-    .slice(0, 10);
+  const openConfirmation = person => {
+    if (!canVote || contestantStatus[person.name]) return;
+    setSelected(person);
+    setModal('confirm');
+  };
 
-  const selectedPerson = celebrities.find(
-    person => person.name === selected
-  );
+  const closeModal = () => {
+    if (!voting) {
+      setModal('');
+      setSelected(null);
+    }
+  };
 
-  const selectedPhoto = selectedPerson
-    ? photos[selectedPerson.wiki.toLowerCase()]
-    : null;
-
-  function openConfirmation(name) {
-    if (!canVote || !voteReady || voting) return;
-
-    setSelected(name);
-    setModalStatus('confirm');
-    setModalMessage('');
-  }
-
-  function closeConfirmation() {
-    if (voting) return;
-
-    setSelected(null);
-    setModalStatus('confirm');
-    setModalMessage('');
-  }
-
-  async function submitVote() {
-    if (!selected || !canVote || voting) return;
-
+  const submitVote = async () => {
+    if (!selected || voting) return;
     setVoting(true);
-    setModalStatus('loading');
-    setModalMessage('Recording your decision...');
 
     try {
       const response = await fetch('/api/vote', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ celebrity: selected })
+        body: JSON.stringify({ celebrity: selected.name })
       });
 
       const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Your vote could not be recorded.');
 
-      if (!response.ok) {
-        throw new Error(data.error || 'Your vote could not be submitted.');
-      }
-
-      setVotes(previous => ({
-        ...previous,
-        [selected]: (previous[selected] || 0) + 1
-      }));
-
-      setRoundVotes(previous => ({
-        ...previous,
-        [selected]: (previous[selected] || 0) + 1
-      }));
-
+      setModalMessage(`Your vote against ${selected.name} has been recorded successfully.`);
+      setModal('success');
       setCanVote(false);
-      setModalStatus('reveal');
-      setModalMessage(
-        'Your vote against ' + selected + ' has been recorded successfully.'
-      );
+      await loadVoting();
     } catch (error) {
-      setModalStatus('error');
-      setModalMessage(error.message);
+      setModalMessage(error.message || 'Please try again.');
+      setModal('error');
     } finally {
       setVoting(false);
     }
-  }
+  };
+
+  const closeReveal = () => setRevealRound(null);
 
   return (
-    <main className="app">
+    <main className="ck-app">
       <style>{`
-        @keyframes revealEnter {
-          from { opacity: 0; transform: translateY(28px) scale(.97); }
-          to { opacity: 1; transform: translateY(0) scale(1); }
-        }
-        @keyframes goldPulse {
-          0%,100% { opacity: .45; transform: scale(.96); }
-          50% { opacity: .9; transform: scale(1.05); }
-        }
-        @keyframes revealText {
-          from { opacity: 0; letter-spacing: 12px; }
-          to { opacity: 1; letter-spacing: 3px; }
-        }
-        .knockout-reveal {
-          animation: revealEnter .75s cubic-bezier(.2,.8,.2,1) both;
-        }
-        .knockout-glow {
-          position: absolute;
-          width: 300px;
-          height: 300px;
-          border-radius: 50%;
-          background: radial-gradient(circle,rgba(223,187,118,.2),transparent 70%);
-          animation: goldPulse 3s ease-in-out infinite;
-          pointer-events: none;
-        }
-        .knockout-reveal-title {
-          animation: revealText 1s ease both;
-        }
-        .knockout-photo {
-          width: min(58vw,230px);
-          height: min(58vw,270px);
-          object-fit: cover;
-          border-radius: 12px;
-          border: 1px solid rgba(223,187,118,.8);
-          box-shadow: 0 0 45px rgba(223,187,118,.17);
-          position: relative;
-        }
-        .knockout-back {
-          width: 100%;
-          max-width: 310px;
-          padding: 16px;
-          border: 0;
-          border-radius: 6px;
-          background: linear-gradient(100deg,#c69b53,#f5dca3,#c69b53);
-          color: #17130b;
-          font-weight: 900;
-          letter-spacing: 1.5px;
-          cursor: pointer;
-          margin-top: 12px;
-        }
-        .round-command {
-          margin: 30px auto;
-          padding: 25px 20px;
-          max-width: 1100px;
-          border: 1px solid rgba(223,187,118,.35);
-          background: linear-gradient(135deg,rgba(223,187,118,.09),rgba(12,14,19,.92));
-          border-radius: 12px;
-          text-align: center;
-        }
-        .round-command h2 {
-          font-size: clamp(23px,5vw,38px);
-          margin: 8px 0;
-        }
-        .round-clock {
-          color: #f5dca3;
-          font-size: clamp(34px,8vw,58px);
-          font-weight: 900;
-          letter-spacing: 3px;
-          margin: 12px 0;
-          font-variant-numeric: tabular-nums;
-        }
-        .round-meta {
-          display: flex;
-          justify-content: center;
-          gap: 25px;
-          flex-wrap: wrap;
-          margin-top: 20px;
-        }
-        .round-meta div {
-          display: grid;
-          gap: 5px;
-        }
-        .round-meta strong {
-          color: #f5dca3;
-          font-size: 23px;
-        }
-        .round-meta span {
-          color: #999;
-          font-size: 10px;
-          letter-spacing: 1px;
-        }
-        .arena-tabs {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 8px;
-          margin: 22px 0;
-        }
-        .arena-tab {
-          border: 1px solid rgba(223,187,118,.35);
-          background: transparent;
-          color: #bbb;
-          border-radius: 5px;
-          padding: 11px 15px;
-          font-weight: 800;
-          font-size: 11px;
-          cursor: pointer;
-        }
-        .arena-tab.active {
-          color: #17130b;
-          background: #dfbb76;
-          border-color: #dfbb76;
-        }
-        .graveyard {
-          max-width: 1100px;
-          margin: 45px auto;
-          padding: 25px 18px;
-          border: 1px solid rgba(180,65,65,.35);
-          background: linear-gradient(145deg,rgba(90,15,20,.13),rgba(12,12,15,.9));
-          border-radius: 12px;
-        }
-        .graveyard h2 {
-          color: #e6b2a8;
-        }
-        .graveyard-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fill,minmax(145px,1fr));
-          gap: 13px;
-          margin-top: 20px;
-        }
-        .grave-card {
-          padding: 12px;
-          background: rgba(255,255,255,.035);
-          border: 1px solid rgba(255,255,255,.08);
-          border-radius: 8px;
-          text-align: center;
-        }
-        .grave-card img {
-          width: 75px;
-          height: 75px;
-          border-radius: 50%;
-          object-fit: cover;
-          filter: grayscale(1);
-          margin-bottom: 8px;
-        }
-        .grave-card strong {
-          display: block;
-          color: #ddd;
-          font-size: 12px;
-        }
-        .grave-card span {
-          color: #bd8880;
-          font-size: 10px;
-        }
-        .champion-panel {
-          max-width: 1100px;
-          margin: 25px auto;
-          padding: 35px 18px;
-          text-align: center;
-          border: 1px solid #dfbb76;
-          background: radial-gradient(circle,rgba(223,187,118,.16),transparent 75%);
-          border-radius: 12px;
-        }
-        .champion-panel h2 {
-          color: #f5dca3;
-          font-size: 32px;
-        }
-        @media(max-width:600px) {
-          .round-command {
-            margin: 20px 12px;
-            padding: 22px 12px;
-          }
-          .round-meta {
-            gap: 18px;
-          }
-          .arena-tabs {
-            gap: 6px;
-          }
-          .arena-tab {
-            padding: 10px 11px;
-          }
-        }
+        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap');
+
+        *{box-sizing:border-box}
+        body{margin:0;background:#080a0e;color:#f5f1e8;font-family:'DM Sans',sans-serif}
+        button,input{font:inherit}
+        button{cursor:pointer}
+        .ck-app{min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#292315 0%,#111218 38%,#080a0e 75%);color:#f5f1e8;padding-bottom:60px}
+        .ck-wrap{width:min(1180px,94%);margin:auto}
+        .ck-nav{height:72px;border-bottom:1px solid #ffffff12;display:flex;align-items:center;justify-content:space-between}
+        .ck-brand{font-size:19px;font-weight:800;letter-spacing:2px;color:#f2d69a}
+        .ck-brand span{color:#fff}
+        .ck-live{font-size:10px;letter-spacing:2px;color:#d7bd82;border:1px solid #8e7545;padding:8px 12px;border-radius:30px}
+        .ck-hero{text-align:center;padding:66px 12px 35px}
+        .ck-kicker{font-size:10px;letter-spacing:4px;color:#d8b979;font-weight:700}
+        .ck-hero h1{font-family:'Playfair Display',serif;font-size:clamp(42px,8vw,78px);line-height:1.02;margin:16px 0;color:#f5e8ca}
+        .ck-hero p{color:#a8a5a0;font-size:14px;line-height:1.7;margin:12px auto;max-width:540px}
+        .ck-gold{color:#e5c783}
+        .ck-round{border:1px solid #78633d;background:linear-gradient(120deg,#171713,#211d14);border-radius:18px;padding:22px;margin:18px auto 26px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;text-align:center}
+        .ck-stat-label{font-size:9px;letter-spacing:2px;color:#99958b}
+        .ck-stat-value{font-size:25px;font-weight:800;color:#f2d99f;margin-top:8px}
+        .ck-stat-sub{font-size:10px;color:#777;margin-top:5px}
+        .ck-section{margin:36px auto}
+        .ck-section-head{display:flex;justify-content:space-between;align-items:end;gap:15px;margin-bottom:17px}
+        .ck-section h2{font-family:'Playfair Display',serif;font-size:27px;margin:0;color:#f0dfb9}
+        .ck-muted{font-size:11px;color:#8f8c85;margin-top:7px}
+        .ck-count{font-size:11px;color:#d6bd86;letter-spacing:1px}
+        .ck-leaderboard{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+        .ck-leader{background:#12151b;border:1px solid #ffffff12;border-radius:12px;padding:12px;min-width:0}
+        .ck-leader-top{display:flex;justify-content:space-between;color:#8d8a82;font-size:10px}
+        .ck-leader-name{font-size:12px;font-weight:700;margin:10px 0 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .ck-meter{height:4px;background:#292a2c;border-radius:8px;overflow:hidden}
+        .ck-meter span{display:block;height:100%;background:linear-gradient(90deg,#9d7840,#f1d596);border-radius:8px}
+        .ck-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0}
+        .ck-tabs{display:flex;gap:6px;flex-wrap:wrap}
+        .ck-tab{border:1px solid #ffffff1c;background:#11141a;color:#aaa;border-radius:30px;padding:9px 15px;font-size:11px}
+        .ck-tab.active{background:#d6b777;color:#17140e;border-color:#d6b777;font-weight:800}
+        .ck-search{margin-left:auto;min-width:180px;max-width:280px;flex:1;background:#11141a;border:1px solid #ffffff20;color:white;padding:11px 14px;border-radius:30px;outline:none;font-size:12px}
+        .ck-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+        .ck-card{position:relative;background:linear-gradient(155deg,#191c22,#101217);border:1px solid #ffffff17;border-radius:15px;overflow:hidden;transition:.2s}
+        .ck-card:hover{transform:translateY(-3px);border-color:#b9985d}
+        .ck-photo{width:100%;height:205px;object-fit:cover;object-position:center 25%;display:block;background:#24252a}
+        .ck-placeholder{height:205px;display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:800;color:#d9bd82;background:radial-gradient(circle,#373023,#16171b)}
+        .ck-card-body{padding:13px}
+        .ck-field{font-size:8px;letter-spacing:2px;color:#b99c62}
+        .ck-name{font-size:14px;font-weight:800;margin:7px 0 10px;min-height:34px}
+        .ck-votes{display:flex;justify-content:space-between;align-items:center;font-size:10px;color:#8e8c87;margin-bottom:11px}
+        .ck-votes strong{color:#e4c783;font-size:13px}
+        .ck-vote-btn{width:100%;border:1px solid #d1ad6c;background:linear-gradient(100deg,#d4b16e,#f0d69a);color:#17130b;border-radius:7px;padding:10px 6px;font-size:10px;font-weight:900;letter-spacing:1px}
+        .ck-vote-btn:disabled{opacity:.35;cursor:not-allowed}
+        .ck-eliminated{position:absolute;inset:0;background:#08090caa;display:flex;align-items:center;justify-content:center;color:#ff7777;font-size:13px;font-weight:900;letter-spacing:3px;transform:rotate(-12deg);pointer-events:none}
+        .ck-grave{border:1px solid #ffffff15;border-radius:14px;padding:17px;background:#111319}
+        .ck-grave-list{display:flex;flex-wrap:wrap;gap:8px}
+        .ck-grave-person{font-size:11px;color:#b5aaa0;background:#252126;padding:8px 11px;border-radius:30px}
+        .ck-footer{text-align:center;color:#62616a;font-size:10px;letter-spacing:1px;padding:40px 10px 10px}
+        .ck-overlay{position:fixed;inset:0;z-index:1000;background:#050609ed;backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto}
+        .ck-modal{width:min(440px,100%);background:linear-gradient(150deg,#202127,#101116);border:1px solid #b89a61;border-radius:18px;padding:25px;text-align:center;box-shadow:0 25px 100px #000b}
+        .ck-modal h2{font-family:'Playfair Display',serif;color:#f0d9a6;font-size:29px;margin:10px 0}
+        .ck-modal p{color:#aaa;font-size:13px;line-height:1.7}
+        .ck-modal-photo{width:110px;height:110px;border-radius:50%;object-fit:cover;border:3px solid #c8a96b;margin:12px auto}
+        .ck-modal-actions{display:flex;gap:9px;margin-top:20px}
+        .ck-action{flex:1;padding:13px 9px;border-radius:8px;border:1px solid #ffffff24;background:#27282d;color:#ddd;font-size:10px;font-weight:800;letter-spacing:1px}
+        .ck-action.primary{background:linear-gradient(100deg,#c5a15e,#f1d99e);color:#17130c;border:0}
+        .ck-reveal-overlay{background:radial-gradient(ellipse at center,#38291a 0%,#111016 48%,#030407 100%)}
+        .ck-reveal{width:min(600px,100%);text-align:center;position:relative;padding:25px 12px;animation:ckRise .7s ease both}
+        .ck-reveal-kicker{color:#e7c987;letter-spacing:5px;font-size:10px;font-weight:800}
+        .ck-reveal h1{font-family:'Playfair Display',serif;font-size:clamp(38px,8vw,65px);line-height:1.02;color:#f6e5c1;margin:17px 0}
+        .ck-reveal-sub{color:#b9aaa0;font-size:12px;letter-spacing:2px}
+        .ck-fallen{display:flex;justify-content:center;flex-wrap:wrap;gap:18px;margin:30px auto}
+        .ck-fallen-card{width:170px;background:#17171c;border:1px solid #9a3939;border-radius:13px;padding:12px;box-shadow:0 0 35px #a52d2d25}
+        .ck-fallen-card img,.ck-fallen-placeholder{width:100%;height:155px;object-fit:cover;border-radius:8px;background:#292329}
+        .ck-fallen-placeholder{display:flex;align-items:center;justify-content:center;font-size:30px;color:#d5b978}
+        .ck-fallen-label{font-size:9px;letter-spacing:3px;color:#f07979;margin:12px 0 6px}
+        .ck-fallen-name{font-size:14px;font-weight:800;color:#f1e5d1}
+        .ck-reveal-note{font-size:12px;color:#c4b7a7;line-height:1.7;margin:16px auto 24px}
+        @keyframes ckRise{from{opacity:0;transform:translateY(25px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+        @media(max-width:800px){.ck-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.ck-leaderboard{grid-template-columns:repeat(3,minmax(0,1fr))}.ck-photo,.ck-placeholder{height:180px}}
+        @media(max-width:560px){.ck-hero{padding-top:48px}.ck-round{padding:15px 7px;gap:5px}.ck-stat-value{font-size:19px}.ck-stat-label{font-size:8px;letter-spacing:1px}.ck-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ck-photo,.ck-placeholder{height:165px}.ck-card-body{padding:10px}.ck-name{font-size:12px}.ck-leaderboard{grid-template-columns:repeat(2,minmax(0,1fr))}.ck-section h2{font-size:23px}.ck-search{max-width:none;min-width:100%;margin-left:0}}
       `}</style>
 
-      <header className="navbar">
-        <a className="logo" href="#top">
-          <span className="logo-mark">K</span>
-          CELEBRITY <b>KNOCKOUT</b>
-        </a>
-        <span className="nav-status"><i /> GLOBAL SHOWDOWN</span>
-      </header>
+      <div className="ck-wrap">
+        <nav className="ck-nav">
+          <div className="ck-brand">CELEBRITY <span>KNOCKOUT</span></div>
+          <div className="ck-live">● GLOBAL ARENA</div>
+        </nav>
 
-      <section className="hero" id="top">
-        <div className="hero-glow" />
-        <p className="eyebrow">THE WORLD'S BIGGEST CELEBRITY SHOWDOWN</p>
-        <h1>
-          FAME IS <span>FRAGILE.</span>
-          <br />
-          ONLY ONE <span>REMAINS.</span>
-        </h1>
-        <p className="hero-copy">
-          44 global icons. One elimination at a time.
-          <br />
-          The world decides who survives.
-        </p>
-        <a className="hero-button" href="#contestants">
-          ENTER THE SHOWDOWN <span>↓</span>
-        </a>
-        <div className="hero-bottom">
-          <span>44 CONTESTANTS</span>
-          <span>ONE GLOBAL CHAMPION</span>
-          <span>YOUR VOTE MATTERS</span>
-        </div>
-      </section>
+        <header className="ck-hero">
+          <div className="ck-kicker">THE WORLD'S BIGGEST CELEBRITY SHOWDOWN</div>
+          <h1>ONLY ONE<br /><span className="ck-gold">WILL REMAIN.</span></h1>
+          <p>44 global icons enter the arena. Every round brings a new verdict. Cast your vote and decide who falls next.</p>
+        </header>
 
-      <section className="round-command">
-        <p className="eyebrow">THE CHAMPIONSHIP</p>
-        <h2>
-          {championship?.status === 'completed'
-            ? 'CHAMPIONSHIP COMPLETE'
-            : `ROUND ${round?.number || '—'}`}
-        </h2>
-        <div className="round-clock">
-          {round ? timeLeft : '--:--:--'}
-        </div>
-        <p className="section-copy">
-          {championship?.status === 'completed'
-            ? 'The final result has been decided.'
-            : 'TIME UNTIL THE ROUND CLOSES'}
-        </p>
-        <div className="round-meta">
+        <section className="ck-round">
           <div>
-            <strong>{activeCelebrities.length}</strong>
-            <span>STILL IN THE ARENA</span>
+            <div className="ck-stat-label">CURRENT ROUND</div>
+            <div className="ck-stat-value">{round?.number ? `ROUND ${round.number}` : '—'}</div>
+            <div className="ck-stat-sub">{championship?.status === 'completed' ? 'CHAMPIONSHIP COMPLETE' : '12-HOUR ELIMINATION CYCLE'}</div>
           </div>
           <div>
-            <strong>{totalRoundVotes.toLocaleString()}</strong>
-            <span>VOTES THIS ROUND</span>
+            <div className="ck-stat-label">TIME REMAINING</div>
+            <div className="ck-stat-value">{timeLeft}</div>
+            <div className="ck-stat-sub">UNTIL THE NEXT VERDICT</div>
           </div>
           <div>
-            <strong>{eliminatedCelebrities.length}</strong>
-            <span>IN THE GRAVEYARD</span>
+            <div className="ck-stat-label">STILL IN THE GAME</div>
+            <div className="ck-stat-value">{activeCelebrities.length}<span style={{fontSize:13,color:'#999'}}> / 44</span></div>
+            <div className="ck-stat-sub">{eliminatedCelebrities.length} ELIMINATED</div>
           </div>
-        </div>
-        <p className="live-footnote">
-          One vote per browser per 12-hour round. The highest-voted contestant is eliminated.
-          If there's a tie for the highest votes, every tied contestant is eliminated.
-        </p>
-      </section>
-
-      {championship?.status === 'completed' && championship.champion && (
-        <section className="champion-panel">
-          <p className="eyebrow">THE LAST ONE STANDING</p>
-          <h2>{championship.champion}</h2>
-          <p>CHAMPION OF CELEBRITY KNOCKOUT</p>
         </section>
-      )}
 
-      <section className="live-overview">
-        <div className="live-heading">
-          <div>
-            <p className="eyebrow">THE GLOBAL COUNT</p>
-            <h2>THE WORLD IS <span>VOTING.</span></h2>
+        <section className="ck-section">
+          <div className="ck-section-head">
+            <div>
+              <h2>THE GLOBAL COUNT</h2>
+              <div className="ck-muted">Live voting activity in the current round</div>
+            </div>
+            <div className="ck-count">{totalRoundVotes.toLocaleString()} ROUND VOTES</div>
           </div>
-          <div className="live-indicator"><i /> LIVE DATA</div>
-        </div>
-
-        <div className="live-stats">
-          <div className="live-stat">
-            <span>LIFETIME VOTES</span>
-            <strong>{totalLifetimeVotes.toLocaleString()}</strong>
-            <small>ALL RECORDED VOTES</small>
+          <div className="ck-round" style={{marginTop:0}}>
+            <div>
+              <div className="ck-stat-label">ROUND VOTES</div>
+         <div className="ck-stat-value">{totalRoundVotes.toLocaleString()}</div>
+            </div>
+            <div>
+              <div className="ck-stat-label">LIFETIME VOTES</div>
+              <div className="ck-stat-value">{totalLifetimeVotes.toLocaleString()}</div>
+            </div>
+            <div>
+              <div className="ck-stat-label">ELIMINATED</div>
+              <div className="ck-stat-value">{eliminatedCelebrities.length}</div>
+            </div>
           </div>
-          <div className="live-stat">
-            <span>ROUND VOTES</span>
-            <strong>{totalRoundVotes.toLocaleString()}</strong>
-            <small>CURRENT ROUND ONLY</small>
+        </section>
+
+        <section className="ck-section">
+          <div className="ck-section-head">
+            <div>
+              <h2>THE PRESSURE BOARD</h2>
+              <div className="ck-muted">Current round vote leaders among active contestants</div>
+            </div>
           </div>
-          <div className="live-stat">
-            <span>STILL COMPETING</span>
-            <strong>{activeCelebrities.length}</strong>
-            <small>ACTIVE CONTESTANTS</small>
-          </div>
-        </div>
-
-        <p className="live-footnote">
-          Voting totals refresh automatically every 15 seconds.
-        </p>
-      </section>
-
-      <section className="leaderboard-section">
-        <div className="leaderboard-heading">
-          <div>
-            <p className="eyebrow">THE CURRENT ROUND</p>
-            <h2>ELIMINATION <span>LEADERBOARD</span></h2>
-            <p className="section-copy">
-              The active celebrities receiving the most votes against them this round.
-            </p>
-          </div>
-          <div className="leaderboard-total">
-            <strong>{totalRoundVotes.toLocaleString()}</strong>
-            <span>ROUND VOTES</span>
-          </div>
-        </div>
-
-        <div className="leaderboard-list">
-          {leaderboard.map((person, index) => {
-            const percentage = highestVotes
-              ? Math.round((person.voteCount / highestVotes) * 100)
-              : 0;
-
-            return (
-              <div className="leaderboard-row" key={person.name}>
-                <span className="leader-position">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
-                <div className="leader-photo">
-                  {photos[person.wiki.toLowerCase()] ? (
-                    <img src={photos[person.wiki.toLowerCase()]} alt="" />
-                  ) : (
-                    <span>{initials(person.name)}</span>
-                  )}
-                </div>
-                <div className="leader-details">
-                  <strong>{person.name}</strong>
-                  <span>{person.field}</span>
-                  <div className="leader-track">
-                    <div style={{ width: percentage + '%' }} />
-                  </div>
-                </div>
-                <div className="leader-votes">
-                  <strong>{person.voteCount.toLocaleString()}</strong>
-                  <span>VOTES</span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-        <p className="leaderboard-note">
-          Rankings show votes against contestants in the current round.
-        </p>
-      </section>
-
-      <section className="competition" id="contestants">
-        <div className="competition-top">
-          <div>
-            <p className="eyebrow">THE ELIMINATION ARENA</p>
-            <h2>THE <span>CONTENDERS</span></h2>
-            <p className="section-copy">
-              Choose the star you think should leave the competition.
-            </p>
-          </div>
-          <div className="contestant-count">
-            <strong>{activeCelebrities.length}</strong>
-            <span>STILL IN THE ARENA</span>
-          </div>
-        </div>
-
-        <div className="arena-tabs">
-          <button
-            className={'arena-tab ' + (tab === 'active' ? 'active' : '')}
-            onClick={() => setTab('active')}
-          >
-            IN THE ARENA ({activeCelebrities.length})
-          </button>
-          <button
-            className={'arena-tab ' + (tab === 'eliminated' ? 'active' : '')}
-            onClick={() => setTab('eliminated')}
-          >
-            ELIMINATED ({eliminatedCelebrities.length})
-          </button>
-          <button
-            className={'arena-tab ' + (tab === 'all' ? 'active' : '')}
-            onClick={() => setTab('all')}
-          >
-            ALL 44
-          </button>
-        </div>
-
-        <div className="filter-bar">
-          <input
-            type="search"
-            placeholder="Search celebrities..."
-            value={search}
-            onChange={event => setSearch(event.target.value)}
-            aria-label="Search celebrities"
-          />
-          <span>{visibleCelebrities.length} CONTESTANTS</span>
-        </div>
-
-        <div className="celebrity-grid">
-          {visibleCelebrities.map(person => {
-            const photo = photos[person.wiki.toLowerCase()];
-            const count = roundVotes[person.name] || 0;
-            const pressure = highestVotes
-              ? Math.round((count / highestVotes) * 100)
-              : 0;
-            const eliminated = Boolean(contestantStatus[person.name]);
-
-            return (
-              <article className="celebrity-card" key={person.name}>
-                <div className="portrait">
-                  {photo ? (
-                    <img src={photo} alt={person.name} loading="lazy" />
-                  ) : (
-                    <div className="portrait-placeholder">
-                      {initials(person.name)}
-                    </div>
-                  )}
-                  <span className="rank">
-                    #{String(celebrities.indexOf(person) + 1).padStart(2, '0')}
-                  </span>
-                  <span className="portrait-tag">{person.field}</span>
-                </div>
-
-                <div className="card-info">
-                  <h3>{person.name}</h3>
-                  <p className="vote-count">
-                    {eliminated
-                      ? 'ELIMINATED'
-                      : count.toLocaleString() + ' votes this round'}
-                  </p>
-
-                  {!eliminated && (
-                    <>
-                      <div className="pressure-label">
-                        <span>VOTE PRESSURE</span>
-                        <strong>{pressure}%</strong>
-                      </div>
-                      <div className="pressure-track">
-                        <div style={{ width: pressure + '%' }} />
-                      </div>
-                    </>
-                  )}
-
-                  <button
-                    className="vote-out"
-                    disabled={
-                      !voteReady ||
-                      !canVote ||
-                      voting ||
-                      eliminated ||
-                      championship?.status === 'completed'
-                    }
-                    onClick={() => openConfirmation(person.name)}
-                  >
-                    {eliminated ? 'ELIMINATED' : 'VOTE OUT'}
-                  </button>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-
-        {visibleCelebrities.length === 0 && (
-          <p className="voting-note">No contestants found in this section.</p>
-        )}
-
-        {notice && <p className="voting-note" role="status">{notice}</p>}
-
-        {!voteReady && (
-          <p className="voting-note">Connecting to voting system...</p>
-        )}
-
-        {voteReady && !canVote && championship?.status !== 'completed' && (
-          <p className="voting-note">
-            Your vote for this round has been used. You can vote again when the next round begins.
-          </p>
-        )}
-
-        {voteReady && canVote && (
-          <p className="voting-note">One vote per browser per 12-hour round.</p>
-        )}
-      </section>
-
-      <section className="graveyard">
-        <p className="eyebrow">THE FALLEN</p>
-        <h2>THE GRAVEYARD</h2>
-        <p className="section-copy">
-          Every eliminated contestant is remembered here.
-        </p>
-
-        {eliminatedCelebrities.length === 0 ? (
-          <p className="voting-note">
-            No celebrities have been eliminated yet. The first reveal awaits.
-          </p>
-        ) : (
-          <div className="graveyard-grid">
-            {eliminations.map(item => {
-              const person = celebrities.find(
-                entry => entry.name === item.celebrity_id
-              );
-
-              if (!person) return null;
-
-              const photo = photos[person.wiki.toLowerCase()];
-
-              return (
-                <div className="grave-card" key={item.celebrity_id}>
-                  {photo ? (
-                    <img src={photo} alt={person.name} />
-                  ) : (
-                    <div className="portrait-placeholder">
-                      {initials(person.name)}
-                    </div>
-                  )}
-                  <strong>{person.name}</strong>
-                  <span>
-                    ELIMINATED · {Number(item.vote_count).toLocaleString()} VOTES
-                  </span>
+          <div className="ck-leaderboard">
+            {leaderboard.slice(0, 10).map((person, index) => {
+              const count = roundVotes[person.name] || 0;
+      return (
+                <div className="ck-leader" key={person.name}>
+                  <div className="ck-leader-top"><span>#{index + 1}</span><span>{count} votes</span></div>
+                  <div className="ck-leader-name">{person.name}</div>
+                  <div className="ck-meter"><span style={{width: `${highestVotes ? count / highestVotes * 100 : 0}%`}} /></div>
                 </div>
               );
             })}
           </div>
-        )}
-      </section>
+        </section>
+        <section className="ck-section">
+          <div className="ck-section-head">
+            <div>
+              <h2>THE ARENA</h2>
+              <div className="ck-muted">Choose the celebrity you want eliminated.</div>
+            </div>
+            <div className="ck-count">{activeCelebrities.length} ACTIVE</div>
+          </div>
+          <div className="ck-controls">
+            <div className="ck-tabs">
+              <button className={`ck-tab ${tab === 'active' ? 'active' : ''}`} onClick={() => setTab('active')}>IN GAME ({activeCelebrities.length})</button>
+              <button className={`ck-tab ${tab === 'eliminated' ? 'active' : ''}`} onClick={() => setTab('eliminated')}>ELIMINATED ({eliminatedCelebrities.length})</button>
+              <button className={`ck-tab ${tab === 'all' ? 'active' : ''}`} onClick={() => setTab('all')}>ALL 44</button>
+            </div>
+            <input className="ck-search"
+              placeholder="Search celebrities..." value={search} onChange={e => setSearch(e.target.value)} />
+          </div>
 
-      <footer className="footer">
-        <div className="footer-logo">CELEBRITY <b>KNOCKOUT</b></div>
-        <p>GLOBAL FAME. ONE LAST SURVIVOR.</p>
-        <span>© 2026 CELEBRITY KNOCKOUT</span>
-      </footer>
+          {!canVote && tab !== 'eliminated' && (
+            <div style={{background:'#211d15',border:'1px solid #806a42',borderRadius:10,padding:13,marginBottom:16,fontSize:12,color:'#e1c88f',textAlign:'center'}}>
+              {loading ? 'CONNECTING TO THE ARENA…' : 'YOUR VOTE FOR THIS ROUND HAS BEEN USED. THE NEXT VOTE OPENS WITH THE NEXT ROUND.'}
+            </div>
+          )}
 
-      {selected && modalStatus !== 'reveal' && (
-        <div style={overlay}>
-          <section style={panel} role="dialog" aria-modal="true">
-            <p style={{
-              color: '#dfbb76',
-              fontSize: '11px',
-              letterSpacing: '3px',
-              fontWeight: 800
-            }}>
-              {modalStatus === 'error' ? 'VOTE NOT COMPLETED' : 'YOUR DECISION'}
-            </p>
+          <div className="ck-grid">
+            {visibleCelebrities.map(person => {
+              const eliminated = Boolean(contestantStatus[person.name]);
+              return (
+                <article className="ck-card" key={person.name}>
+                  {photos[person.name]
+                    ? <img className="ck-photo" src={photos[person.name]} alt={person.name} loading="lazy" />
+                    : <div className="ck-placeholder">{initials(person.name)}</div>}
+                  <div className="ck-card-body">
+                    <div className="ck-field">{person.field}</div>
+                    <div className="ck-name">{person.name}</div>
+                    <div className="ck-votes">
+                      <span>ROUND VOTES</span>
+                      <strong>{roundVotes[person.name] || 0}</strong>
+                    </div>
+                    <button
+                      className="ck-vote-btn"
+                      disabled={eliminated || !canVote || tab === 'eliminated'}
+                      onClick={() => openConfirmation(person)}
+                    >
+                      {eliminated ? 'ELIMINATED' : 'VOTE OUT'}
+                    </button>
+                  </div>
+                  {eliminated && <div className="ck-eliminated">ELIMINATED</div>}
+                </article>
+              );
+            })}
+          </div>
+          {visibleCelebrities.length === 0 && <p className="ck-muted">No celebrities match your search.</p>}
+        </section>
+<section className="ck-section">
+          <div className="ck-section-head">
+            <div>
+              <h2>THE GRAVEYARD</h2>
+              <div className="ck-muted">Those who have fallen in the competition</div>
+            </div>
+            <div className="ck-count">{eliminatedCelebrities.length} FALLEN</div>
+          </div>
+          <div className="ck-grave">
+            {eliminatedCelebrities.length === 0
+              ? <div className="ck-muted">No contestants have been eliminated yet. The first verdict is approaching.</div>
+              : <div className="ck-grave-list">
+                  {eliminatedCelebrities.map(person => (
+                    <span className="ck-grave-person" key={person.name}>✕ {person.name}</span>
+                  ))}
+                </div>}
+          </div>
+        </section>
 
-            <h2 style={{ color: '#fff', fontSize: '27px', margin: '10px 0' }}>
-              {modalStatus === 'error'
-                ? 'PLEASE TRY AGAIN'
-                : modalStatus === 'loading'
-                  ? 'RECORDING VOTE'
-                  : 'CONFIRM ELIMINATION'}
-            </h2>
+        <footer className="ck-footer">
+          CELEBRITY KNOCKOUT · THE WORLD DECIDES · ONE CHAMPION
+        </footer>
+      </div>
 
-            <p style={{ color: '#b8b8bd', fontSize: '13px', lineHeight: 1.6 }}>
-              {modalStatus === 'error'
-                ? 'Your vote could not be completed.'
-                : 'Are you sure you want to vote this celebrity out of the competition?'}
-            </p>
-
-            {selectedPhoto ? (
-              <img
-                src={selectedPhoto}
-                alt={selected}
-                style={{
-                  width: '130px',
-                  height: '150px',
-                  objectFit: 'cover',
-                  borderRadius: '12px',
-                  margin: '12px auto',
-                  display: 'block'
-                }}
-              />
-            ) : (
-              <div style={{
-                width: '130px',
-                height: '100px',
-                margin: '15px auto',
-                padding: '25px',
-                color: '#dfbb76',
-                background: '#25221c',
-                borderRadius: '12px',
-                display: 'grid',
-                placeItems: 'center',
-                fontSize: '25px',
-                fontWeight: 900
-              }}>
-                {initials(selected)}
-              </div>
-            )}
-
-            <h3 style={{ color: '#f5dca3', margin: '8px 0 20px' }}>
-              {selected}
-            </h3>
-
-            {modalStatus === 'loading' && (
-              <p style={{ color: '#f5dca3', padding: '12px' }}>
-                ⏳ Recording your decision...
-              </p>
-            )}
-
-            {modalStatus === 'error' && (
-              <p style={{ color: '#f5dca3', padding: '12px' }}>
-                {modalMessage}
-              </p>
-            )}
-
-            {modalStatus === 'confirm' && (
+      {modal && (
+        <div className="ck-overlay" onClick={closeModal}>
+          <div className="ck-modal" onClick={e => e.stopPropagation()}>
+            {modal === 'confirm' && (
               <>
-                <button style={goldButton} onClick={submitVote}>
-                  CONFIRM VOTE
-                </button>
-                <button style={darkButton} onClick={closeConfirmation}>
-                  CANCEL
-                </button>
+                <div className="ck-kicker">YOUR DECISION</div>
+                <h2>CONFIRM YOUR VOTE</h2>
+                {selectedPhoto
+                  ? <img className="ck-modal-photo" src={selectedPhoto} alt={selected?.name} />
+                  : <div className="ck-placeholder" style={{width:110,height:110,borderRadius:'50%',margin:'12px auto'}}>{selected ? initials(selected.name) : ''}</div>}
+                <p style={{color:'#f0d9a6',fontWeight:800,fontSize:18}}>{selected?.name}</p>
+                <p>Your vote will count against this celebrity in the current round. You cannot change your vote after it is submitted.</p>
+                <div className="ck-modal-actions">
+                  <button className="ck-action" onClick={closeModal} disabled={voting}>CANCEL</button>
+                  <button className="ck-action primary" onClick={submitVote} disabled={voting}>{voting ? 'SUBMITTING…' : 'CONFIRM VOTE'}</button>
+                </div>
+              </>
+          )}
+
+            {modal === 'success' && (
+              <>
+                <div style={{fontSize:38,color:'#d9bd82'}}>✓</div>
+                <div className="ck-kicker">VOTE RECORDED</div>
+                <h2>DECISION LOCKED.</h2>
+                <p>{modalMessage}</p>
+                <button className="ck-action primary" style={{width:'100%',marginTop:14}} onClick={() => {setModal('');setSelected(null);}}>BACK TO THE ARENA</button>
               </>
             )}
 
-            {modalStatus === 'error' && (
-              <button style={goldButton} onClick={closeConfirmation}>
-                CLOSE
-              </button>
+            {modal === 'error' && (
+              <>
+                <div style={{fontSize:34,color:'#e78b7d'}}>!</div>
+                <div className="ck-kicker">ARENA NOTICE</div>
+                <h2>UNABLE TO PROCEED</h2>
+                <p>{modalMessage}</p>
+                <button className="ck-action primary" style={{width:'100%',marginTop:14}} onClick={() => {setModal('');setSelected(null);loadVoting();}}>CLOSE</button>
+              </>
             )}
-          </section>
+          </div>
         </div>
       )}
+ {revealRound && (
+        <div className="ck-overlay ck-reveal-overlay">
+          <div className="ck-reveal">
+            <div className="ck-reveal-kicker">THE GLOBAL VERDICT · ROUND {revealRound.number}</div>
+            <h1>THE PEOPLE<br /><span className="ck-gold">HAVE SPOKEN.</span></h1>
+            <div className="ck-reveal-sub">
+              {revealRound.eliminations.length > 1
+                ? 'A DEADLOCK. EVERY CONTESTANT TIED FOR THE HIGHEST VOTE IS ELIMINATED.'
+                : 'THE HIGHEST VOTE HAS DECIDED WHO LEAVES THE ARENA.'}
+            </div>
 
-      {selected && modalStatus === 'reveal' && (
-        <div style={{
-          ...overlay,
-          background: 'radial-gradient(circle at center, #292216 0%, #09090b 65%)'
-        }}>
-          <div
-            className="knockout-glow"
-            style={{
-              width: 'min(80vw, 430px)',
-              height: 'min(80vw, 430px)'
-            }}
-          />
+            <div className="ck-fallen">
+              {revealRound.eliminations.map(item => {
+                const person = celebrities.find(p => p.name === item.celebrity_id);
+                const photo = person ? photos[person.name] : null;
+                return (
+                  <div className="ck-fallen-card" key={item.celebrity_id}>
+                    {photo
+                      ? <img src={photo} alt={item.celebrity_id} />
+                      : <div className="ck-fallen-placeholder">{initials(item.celebrity_id)}</div>}
+                    <div className="ck-fallen-label">ELIMINATED</div>
+                    <div className="ck-fallen-name">{item.celebrity_id}</div>
+                    <div style={{fontSize:11,color:'#b9a58b',marginTop:7}}>{item.vote_count} votes</div>
+                  </div>
+                );
+              })}
+            </div>
 
-          <section
-            className="knockout-reveal"
-            style={{
-              position: 'relative',
-              width: '100%',
-              maxWidth: '520px',
-              textAlign: 'center',
-              padding: '25px 15px'
-            }}
-          >
-            <p style={{
-              color: '#dfbb76',
-              letterSpacing: '4px',
-              fontSize: '11px',
-              fontWeight: 900
-            }}>
-              CELEBRITY KNOCKOUT
-            </p>
-
-            <h1
-              className="knockout-reveal-title"
-              style={{
-                color: '#f5dca3',
-                fontSize: 'clamp(25px, 7vw, 42px)',
-                margin: '22px 0',
-                fontWeight: 900
-              }}
-            >
-              YOUR VOTE IS IN.
-            </h1>
-
-            {selectedPhoto && (
-              <img
-                className="knockout-photo"
-                src={selectedPhoto}
-                alt={selected}
-              />
-            )}
-
-            <h2 style={{
-              color: '#fff',
-              fontSize: 'clamp(25px, 6vw, 36px)',
-              margin: '20px 0 8px'
-            }}>
-              {selected}
-            </h2>
-
-            <p style={{
-              color: '#dfbb76',
-              letterSpacing: '2px',
-              fontWeight: 900,
-              fontSize: '13px'
-            }}>
-              VOTE RECORDED
-            </p>
-
-            <p style={{ color: '#aaa', fontSize: '13px', margin: '20px 0' }}>
-              {modalMessage}
-            </p>
-
-            <p style={{
-              color: '#f5dca3',
-              letterSpacing: '2px',
-              fontSize: '11px',
-              fontWeight: 800
-            }}>
-              ROUND {round?.number || '—'} · COUNTDOWN CONTINUES
-            </p>
-
-            <button
-              className="knockout-back"
-              onClick={() => {
-                setSelected(null);
-                setModalStatus('confirm');
-                setModalMessage('');
-              }}
-            >
-              BACK TO THE ARENA
+            <div className="ck-reveal-note">
+              The arena moves forward. The remaining contestants return for the next round.
+            </div>
+            <button className="ck-action primary" style={{width:'min(320px,100%)'}} onClick={closeReveal}>
+              ENTER THE NEXT ROUND
             </button>
-          </section>
+          </div>
         </div>
       )}
     </main>
