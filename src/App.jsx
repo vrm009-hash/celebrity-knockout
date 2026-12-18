@@ -149,7 +149,9 @@ export default function App() {
 
     async function loadVoting() {
       try {
-        const response = await fetch('/api/vote');
+        const response = await fetch('/api/vote', {
+          cache: 'no-store'
+        });
         const data = await response.json();
 
         if (!response.ok) throw new Error(data.error || 'Voting unavailable');
@@ -164,10 +166,11 @@ export default function App() {
           setCanVote(Boolean(data.canVote));
           setNextVoteAt(data.nextVoteAt || null);
           setVoteReady(true);
+          setNotice('');
         }
       } catch (error) {
         if (active) {
-          setNotice('Voting service is unavailable. Please try again later.');
+          setNotice('Voting service is temporarily unavailable.');
           setVoteReady(true);
         }
       }
@@ -176,12 +179,33 @@ export default function App() {
     loadPhotos();
     loadVoting();
 
-    return () => { active = false; };
+    const refresh = setInterval(loadVoting, 15000);
+
+    return () => {
+      active = false;
+      clearInterval(refresh);
+    };
   }, []);
 
   const filtered = celebrities.filter(person =>
     person.name.toLowerCase().includes(search.toLowerCase())
   );
+
+  const totalVotes = Object.values(votes).reduce(
+    (sum, count) => sum + count,
+    0
+  );
+
+  const highestVotes = Math.max(0, ...Object.values(votes));
+
+  const leaderboard = celebrities
+    .map((person, index) => ({
+      ...person,
+      originalIndex: index,
+      voteCount: votes[person.name] || 0
+    }))
+    .sort((a, b) => b.voteCount - a.voteCount || a.originalIndex - b.originalIndex)
+    .slice(0, 10);
 
   const selectedPerson = celebrities.find(person => person.name === selected);
   const selectedPhoto = selectedPerson
@@ -270,7 +294,7 @@ export default function App() {
           animation: revealText 1s ease both;
         }
         .knockout-photo {
-          width:  min(58vw,230px);
+          width: min(58vw,230px);
           height: min(58vw,270px);
           object-fit: cover;
           border-radius: 12px;
@@ -298,9 +322,7 @@ export default function App() {
           <span className="logo-mark">K</span>
           CELEBRITY <b>KNOCKOUT</b>
         </a>
-        <span className="nav-status">
-          <i /> GLOBAL SHOWDOWN
-        </span>
+        <span className="nav-status"><i /> GLOBAL SHOWDOWN</span>
       </header>
 
       <section className="hero" id="top">
@@ -324,6 +346,91 @@ export default function App() {
           <span>ONE GLOBAL CHAMPION</span>
           <span>YOUR VOTE MATTERS</span>
         </div>
+      </section>
+
+      <section className="live-overview">
+        <div className="live-heading">
+          <div>
+            <p className="eyebrow">THE GLOBAL COUNT</p>
+            <h2>THE WORLD IS <span>VOTING.</span></h2>
+          </div>
+          <div className="live-indicator"><i /> LIVE DATA</div>
+        </div>
+
+        <div className="live-stats">
+          <div className="live-stat">
+            <span>TOTAL VOTES</span>
+            <strong>{totalVotes.toLocaleString()}</strong>
+            <small>GLOBAL DECISIONS</small>
+          </div>
+          <div className="live-stat">
+            <span>CONTESTANTS</span>
+            <strong>44</strong>
+            <small>IN THE ARENA</small>
+          </div>
+          <div className="live-stat">
+            <span>VOTING STATUS</span>
+            <strong className="status-word">{voteReady ? 'ACTIVE' : 'LOADING'}</strong>
+            <small>15-SECOND DATA REFRESH</small>
+          </div>
+        </div>
+
+        <p className="live-footnote">
+          Vote totals refresh automatically. No contestant is eliminated by this counter alone.
+        </p>
+      </section>
+
+      <section className="leaderboard-section">
+        <div className="leaderboard-heading">
+          <div>
+            <p className="eyebrow">THE GLOBAL STANDINGS</p>
+            <h2>ELIMINATION <span>LEADERBOARD</span></h2>
+            <p className="section-copy">
+              The celebrities currently receiving the most votes against them.
+            </p>
+          </div>
+          <div className="leaderboard-total">
+            <strong>{totalVotes.toLocaleString()}</strong>
+            <span>VOTES CAST</span>
+          </div>
+        </div>
+
+        <div className="leaderboard-list">
+          {leaderboard.map((person, index) => {
+            const percentage = highestVotes
+              ? Math.round((person.voteCount / highestVotes) * 100)
+              : 0;
+
+            return (
+              <div className="leaderboard-row" key={person.name}>
+                <span className="leader-position">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                <div className="leader-photo">
+                  {photos[person.wiki.toLowerCase()] ? (
+                    <img src={photos[person.wiki.toLowerCase()]} alt="" />
+                  ) : (
+                    <span>{initials(person.name)}</span>
+                  )}
+                </div>
+                <div className="leader-details">
+                  <strong>{person.name}</strong>
+                  <span>{person.field}</span>
+                  <div className="leader-track">
+                    <div style={{ width: percentage + '%' }} />
+                  </div>
+                </div>
+                <div className="leader-votes">
+                  <strong>{person.voteCount.toLocaleString()}</strong>
+                  <span>VOTES</span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <p className="leaderboard-note">
+          Rankings are based on votes against each contestant, not popularity.
+        </p>
       </section>
 
       <section className="competition" id="contestants">
@@ -355,6 +462,10 @@ export default function App() {
         <div className="celebrity-grid">
           {filtered.map(person => {
             const photo = photos[person.wiki.toLowerCase()];
+            const count = votes[person.name] || 0;
+            const pressure = highestVotes
+              ? Math.round((count / highestVotes) * 100)
+              : 0;
 
             return (
               <article className="celebrity-card" key={person.name}>
@@ -362,9 +473,7 @@ export default function App() {
                   {photo ? (
                     <img src={photo} alt={person.name} loading="lazy" />
                   ) : (
-                    <div className="portrait-placeholder">
-                      {initials(person.name)}
-                    </div>
+                    <div className="portrait-placeholder">{initials(person.name)}</div>
                   )}
                   <span className="rank">
                     #{String(celebrities.indexOf(person) + 1).padStart(2, '0')}
@@ -375,8 +484,17 @@ export default function App() {
                 <div className="card-info">
                   <h3>{person.name}</h3>
                   <p className="vote-count">
-                    {(votes[person.name] || 0).toLocaleString()} votes
+                    {count.toLocaleString()} votes against
                   </p>
+
+                  <div className="pressure-label">
+                    <span>VOTE PRESSURE</span>
+                    <strong>{pressure}%</strong>
+                  </div>
+                  <div className="pressure-track">
+                    <div style={{ width: pressure + '%' }} />
+                  </div>
+
                   <button
                     className="vote-out"
                     disabled={!voteReady || !canVote || voting}
@@ -390,9 +508,7 @@ export default function App() {
           })}
         </div>
 
-        {notice && (
-          <p className="voting-note" role="status">{notice}</p>
-        )}
+        {notice && <p className="voting-note" role="status">{notice}</p>}
 
         {!voteReady && (
           <p className="voting-note">Connecting to voting system...</p>
@@ -405,9 +521,7 @@ export default function App() {
         )}
 
         {voteReady && canVote && (
-          <p className="voting-note">
-            One vote per browser every 24 hours.
-          </p>
+          <p className="voting-note">One vote per browser every 24 hours.</p>
         )}
       </section>
 
@@ -437,7 +551,7 @@ export default function App() {
             {selectedPhoto ? (
               <img src={selectedPhoto} alt={selected} style={{ width: '130px', height: '150px', objectFit: 'cover', borderRadius: '12px', margin: '12px auto', display: 'block' }} />
             ) : (
-              <div style={{ ...panel, width: '130px', height: '100px', margin: '15px auto', padding: '25px', color: '#dfbb76' }}>
+              <div style={{ width: '130px', height: '100px', margin: '15px auto', padding: '25px', color: '#dfbb76', background: '#25221c', borderRadius: '12px', display: 'grid', placeItems: 'center', fontSize: '25px', fontWeight: 900 }}>
                 {initials(selected)}
               </div>
             )}
@@ -460,126 +574,4 @@ export default function App() {
             )}
 
             {modalStatus === 'error' && (
-              <>
-                <button style={goldButton} onClick={() => { setModalStatus('confirm'); setModalMessage(''); }}>TRY AGAIN</button>
-                <button style={darkButton} onClick={closeConfirmation}>CLOSE</button>
-              </>
-            )}
-          </section>
-        </div>
-      )}
-
-      {selected && modalStatus === 'reveal' && (
-        <div style={{
-          ...overlay,
-          background: 'radial-gradient(ellipse at 50% 38%,#292116 0%,#100e0b 42%,#050608 100%)',
-          padding: '24px 18px'
-        }}>
-          <div className="knockout-glow" />
-
-          <section className="knockout-reveal" style={{
-            position: 'relative',
-            width: '100%',
-            maxWidth: '560px',
-            textAlign: 'center',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            padding: '12px 8px'
-          }}>
-            <p style={{
-              color: '#dfbb76',
-              fontSize: '11px',
-              letterSpacing: '4px',
-              fontWeight: 900,
-              marginBottom: '22px'
-            }}>
-              CELEBRITY KNOCKOUT
-            </p>
-
-            <h1 className="knockout-reveal-title" style={{
-              color: '#f5dca3',
-              fontSize: 'clamp(27px,7vw,48px)',
-              lineHeight: 1.08,
-              fontWeight: 900,
-              margin: '0 0 12px',
-              textShadow: '0 0 30px rgba(223,187,118,.25)'
-            }}>
-              THE PEOPLE<br />HAVE SPOKEN.
-            </h1>
-
-            <div style={{
-              width: '75px',
-              height: '2px',
-              background: 'linear-gradient(90deg,transparent,#dfbb76,transparent)',
-              margin: '12px auto 22px'
-            }} />
-
-            {selectedPhoto ? (
-              <img className="knockout-photo" src={selectedPhoto} alt={selected} />
-            ) : (
-              <div style={{
-                width: '190px',
-                height: '220px',
-                border: '1px solid #a98951',
-                borderRadius: '12px',
-                background: '#24201a',
-                color: '#dfbb76',
-                display: 'grid',
-                placeItems: 'center',
-                fontSize: '48px',
-                fontWeight: 900
-              }}>
-                {initials(selected)}
-              </div>
-            )}
-
-            <p style={{
-              color: '#c6a66b',
-              fontSize: '12px',
-              fontWeight: 900,
-              letterSpacing: '4px',
-              margin: '25px 0 10px'
-            }}>
-              ONE VOTE AGAINST
-            </p>
-
-            <h2 style={{
-              color: '#fff',
-              fontSize: 'clamp(24px,6vw,38px)',
-              fontWeight: 900,
-              lineHeight: 1.15,
-              margin: '0 0 22px'
-            }}>
-              {selected.toUpperCase()}
-            </h2>
-
-            <p style={{
-              color: '#dfbb76',
-              fontSize: '14px',
-              fontWeight: 900,
-              letterSpacing: '3px',
-              marginBottom: '10px'
-            }}>
-              THE COUNTDOWN CONTINUES.
-            </p>
-
-            <p style={{
-              color: '#aaa',
-              fontSize: '12px',
-              lineHeight: 1.6,
-              maxWidth: '330px',
-              margin: '0 auto 20px'
-            }}>
-              {modalMessage}
-            </p>
-
-            <button className="knockout-back" onClick={closeConfirmation}>
-              BACK TO ARENA
-            </button>
-          </section>
-        </div>
-      )}
-    </main>
-  );
-}
+  
