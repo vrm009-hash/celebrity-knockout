@@ -440,6 +440,113 @@ export default function App() {
         </div>
       </section>
 
+      {/* LIVE CHAMPIONSHIP — MOVED TO THE TOP */}
+      <section className="live-overview" id="live-championship">
+        <div className="live-heading">
+          <div>
+            <p className="eyebrow">THE GLOBAL BATTLE</p>
+            <h2>LIVE <span>CHAMPIONSHIP</span></h2>
+            <p className="section-copy">
+              Every vote changes the fate of the arena.
+            </p>
+          </div>
+          <div className="live-indicator">
+            <i /> LIVE
+          </div>
+        </div>
+
+        <div className="live-stats">
+          <div className="live-stat">
+            <span>CURRENT ROUND</span>
+            <strong>{round?.number ?? '--'}</strong>
+            <small>12-HOUR ELIMINATION ROUND</small>
+          </div>
+
+          <div className="live-stat">
+            <span>NEXT ELIMINATION IN</span>
+            <strong className="status-word">{countdown}</strong>
+            <small>COUNTDOWN TO ROUND END</small>
+          </div>
+
+          <div className="live-stat">
+            <span>VOTES THIS ROUND</span>
+            <strong>{totalRoundVotes.toLocaleString()}</strong>
+            <small>LIVE ROUND VOTE TOTAL</small>
+          </div>
+
+          <div className="live-stat">
+            <span>STARS REMAINING</span>
+            <strong>{activeContestants.length}</strong>
+            <small>ACTIVE CONTESTANTS</small>
+          </div>
+        </div>
+
+        <p className="live-footnote">
+          {championship?.status === 'completed'
+            ? `CHAMPIONSHIP COMPLETE${championship.champion ? ` · CHAMPION: ${championship.champion}` : ''}`
+            : 'Live figures refresh automatically from the championship database.'}
+        </p>
+      </section>
+
+      {/* TOP 5 LEADERBOARD */}
+      <section className="leaderboard-section" id="leaderboard">
+        <div className="leaderboard-heading">
+          <div>
+            <p className="eyebrow">THE RACE FOR SURVIVAL</p>
+            <h2>ROUND <span>LEADERS</span></h2>
+            <p className="section-copy">
+              The five stars receiving the most votes in this round.
+            </p>
+          </div>
+          <div className="leaderboard-total">
+            <strong>{totalRoundVotes.toLocaleString()}</strong>
+            <span>ROUND VOTES</span>
+          </div>
+        </div>
+
+        <div className="leaderboard-list">
+          {leaderboard.map((person, index) => {
+            const photo = photos[person.wiki.toLowerCase()];
+            const percentage = (person.votes / highestLeaderboardVote) * 100;
+
+            return (
+              <div className="leaderboard-row" key={person.name}>
+                <div className="leader-position">
+                  {String(index + 1).padStart(2, '0')}
+                </div>
+
+                <div className="leader-photo">
+                  {photo ? (
+                    <img src={photo} alt={person.name} loading="lazy" />
+                  ) : (
+                    initials(person.name)
+                  )}
+                </div>
+
+                <div className="leader-details">
+                  <strong>{person.name}</strong>
+                  <span>{person.field}</span>
+                  <div className="leader-track">
+                    <div style={{ width: `${percentage}%` }} />
+                  </div>
+                </div>
+
+                <div className="leader-votes">
+                  <strong>{person.votes.toLocaleString()}</strong>
+                  <span>VOTES</span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <p className="leaderboard-note">
+          Rankings are based on current-round votes, not lifetime totals.
+          Ties are displayed in the original contestant order.
+        </p>
+      </section>
+
+      {/* CELEBRITY ARENA */}
       <section className="competition" id="contestants">
         <div className="competition-top">
           <div>
@@ -532,120 +639,7 @@ export default function App() {
         )}
       </section>
 
-      <section className="live-overview" id="live-championship">
-        <div className="live-heading">
-          <div>
-            <p className="eyebrow">THE GLOBAL BATTLE</p>
-            <h2>LIVE <span>CHAMPIONSHIP</span></h2>
-            <p className="section-copy">
-              Every vote changes the fate of the arena.
-            </p>
-          </div>
-          <div className="live-indicator">
-            <i /> LIVE
-          </div>
-        </div>
-
-        <div className="live-stats">
-          <div className="live-stat">
-            <span>CURRENT ROUND</span>
-            <strong>{round?.number ?? '--'}</strong>
-            <small>12-HOUR ELIMINATION ROUND</small>
-          </div>
-
-          <div className="live-stat">
-            <span>NEXT ELIMINATION IN</span>
-            <strong className="status-word">{countdown}</strong>
-            <small>COUNTDOWN TO ROUND END</small>
-          </div>
-
-          <div className="live-stat">
-            <span>VOTES THIS ROUND</span>
-            <strong>{totalRoundVotes.toLocaleString()}</strong>
-            <small>LIVE ROUND VOTE TOTAL</small>
-          </div>
-
-          <div className="live-stat">
-            <span>STARS REMAINING</span>
-            <strong>{activeContestants.length}</strong>
-            <small>ACTIVE CONTESTANTS</small>
-          </div>
-        </div>
-
-        <p className="live-footnote">
-          {championship?.status === 'completed'
-            ? `CHAMPIONSHIP COMPLETE${championship.champion ? ` · CHAMPION: ${championship.champion}` : ''}`
-            : 'Live figures refresh automatically from the championship database.'}
-        </p>
-      </section>
-
-      <section className="leaderboard-section" id="leaderboard">
-        <div className="leaderboard-heading">
-          <div>
-            <p className="eyebrow">THE RACE FOR SURVIVAL</p>
-            <h2>ROUND <span>LEADERS</span></h2>
-            <p className="section-copy">
-              The five stars receiving the most votes in this round.
-            </p>
-          </div>
-          <div className="leaderboard-total">
-            <strong>{totalRoundVotes.toLocaleString()}</strong>
-            <span>ROUND VOTES</span>
-          </div>
-        </div>
-
-        <div className="leaderboard-list">
-          {leaderboard.map((person, index) => {
-            const photo = photos[person.wiki.toLowerCase()];
-            const percentage = (person.votes / highestLeaderboardVote) * 100;
-
-            return (
-              <div className="leaderboard-row" key={person.name}>
-                <div className="leader-position">
-                  {String(index + 1).padStart(2, '0')}
-                </div>
-
-                <div className="leader-photo">
-                  {photo ? (
-                    <img src={photo} alt={person.name} loading="lazy" />
-                  ) : (
-                    initials(person.name)
-                  )}
-                </div>
-
-                <div className="leader-details">
-                  <strong>{person.name}</strong>
-                  <span>{person.field}</span>
-                  <div className="leader-track">
-                    <div style={{ width: `${percentage}%` }} />
-                  </div>
-                </div>
-
-                <div className="leader-votes">
-                  <strong>{person.votes.toLocaleString()}</strong>
-                  <span>VOTES</span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        <p className="leaderboard-note">
-          Rankings are based on current-round
-          votes, not lifetime totals.
-          Ties are displayed in the original contestant order.
-        </p>
-      </section>
-      
-      <footer className="site-footer">
-        <a className="logo" href="#top">
-          <span className="logo-mark">K</span>
-          CELEBRITY <b>KNOCKOUT</b>
-        </a>
-        <p>FAME IS FRAGILE. THE WORLD DECIDES.</p>
-        <span>AN ENTERTAINMENT VOTING EXPERIENCE</span>
-      </footer>
-
+      {/* ORIGINAL VOTE CONFIRMATION */}
       {selected && selectedPerson && (
         <div
           style={modalStyles.overlay}
@@ -772,3 +766,5 @@ export default function App() {
     </main>
   );
 }
+
+                                  
