@@ -1,0 +1,241 @@
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: #09090b;
+  color: #fff;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+button {
+  font: inherit;
+}
+
+.app {
+  max-width: 1200px;
+  margin: auto;
+  padding: 24px;
+}
+
+.navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 0;
+  border-bottom: 1px solid #27272a;
+}
+
+.logo {
+  font-size: 19px;
+  font-weight: 900;
+  letter-spacing: -1px;
+}
+
+.logo span {
+  color: #eab308;
+}
+
+.live {
+  color: #a1a1aa;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+.hero {
+  text-align: center;
+  padding: 85px 15px 75px;
+}
+
+.eyebrow {
+  color: #eab308;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 3px;
+  margin-bottom: 20px;
+}
+
+.hero h1 {
+  font-size: clamp(48px, 9vw, 100px);
+  line-height: .95;
+  font-weight: 1000;
+  letter-spacing: -5px;
+}
+
+.hero h1 span {
+  color: #eab308;
+}
+
+.subtitle {
+  color: #a1a1aa;
+  margin-top: 25px;
+  font-size: 15px;
+}
+
+.hero-count {
+  display: inline-block;
+  margin-top: 30px;
+  padding: 12px 20px;
+  border: 1px solid #3f3f46;
+  border-radius: 30px;
+  font-size: 11px;
+  letter-spacing: 2px;
+}
+
+.voting {
+  border-top: 1px solid #27272a;
+  padding-top: 45px;
+}
+
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 30px;
+}
+
+.section-heading h2 {
+  font-size: clamp(22px, 4vw, 34px);
+}
+
+.total {
+  color: #a1a1aa;
+  font-size: 12px;
+}
+
+.celebrity-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.celebrity-card {
+  background: #18181b;
+  color: white;
+  border: 1px solid #27272a;
+  border-radius: 12px;
+  min-height: 125px;
+  padding: 15px;
+  text-align: left;
+  cursor: pointer;
+  transition: .2s;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+}
+
+.celebrity-card:hover {
+  border-color: #eab308;
+  transform: translateY(-3px);
+}
+
+.celebrity-card.selected {
+  border: 2px solid #eab308;
+  background: #29220c;
+}
+
+.number {
+  color: #71717a;
+  font-size: 10px;
+}
+
+.avatar {
+  background: #292524;
+  color: #eab308;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: bold;
+}
+
+.celebrity-name {
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.choice {
+  font-size: 9px;
+  color: #a1a1aa;
+  letter-spacing: 1px;
+}
+
+.selected .choice {
+  color: #eab308;
+}
+
+.vote-footer {
+  text-align: center;
+  padding: 40px 15px;
+  margin-top: 25px;
+  background: #18181b;
+  border-radius: 15px;
+}
+
+.vote-footer p {
+  color: #d4d4d8;
+  margin-bottom: 20px;
+}
+
+.vote-button {
+  background: #eab308;
+  color: #09090b;
+  border: none;
+  padding: 16px 30px;
+  border-radius: 7px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.vote-button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+.vote-footer small {
+  display: block;
+  color: #71717a;
+  margin-top: 15px;
+}
+
+footer {
+  text-align: center;
+  padding: 40px 10px;
+  color: #71717a;
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+
+@media (max-width: 700px) {
+  .app {
+    padding: 16px;
+  }
+
+  .hero {
+    padding: 65px 5px;
+  }
+
+  .hero h1 {
+    letter-spacing: -3px;
+  }
+
+  .celebrity-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 9px;
+  }
+
+  .celebrity-card {
+    min-height: 120px;
+    padding: 12px;
+  }
+
+  .section-heading {
+    gap: 10px;
+  }
+}
