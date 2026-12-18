@@ -575,3 +575,121 @@ export default function App() {
 
             {modalStatus === 'error' && (
   
+              <>
+                <button style={goldButton} onClick={submitVote}>
+                  TRY AGAIN
+                </button>
+                <button style={darkButton} onClick={closeConfirmation}>
+                  CLOSE
+                </button>
+              </>
+            )}
+          </section>
+        </div>
+      )}
+
+      {selected && modalStatus === 'reveal' && (
+        <div
+          style={{
+            ...overlay,
+            background: 'radial-gradient(circle at center, #292216 0%, #09090b 65%)'
+          }}
+        >
+          <div
+            className="knockout-glow"
+            style={{ width: 'min(80vw, 430px)', height: 'min(80vw, 430px)' }}
+          />
+          <section
+            className="knockout-reveal"
+            style={{
+              position: 'relative',
+              width: '100%',
+              maxWidth: '520px',
+              textAlign: 'center',
+              padding: '25px 15px'
+            }}
+          >
+            <p
+              style={{
+                color: '#dfbb76',
+                letterSpacing: '4px',
+                fontSize: '11px',
+                fontWeight: 900
+              }}
+            >
+              CELEBRITY KNOCKOUT
+            </p>
+
+            <h1
+              className="knockout-reveal-title"
+              style={{
+                color: '#f5dca3',
+                fontSize: 'clamp(25px, 7vw, 42px)',
+                margin: '22px 0',
+                fontWeight: 900
+              }}
+            >
+              THE PEOPLE HAVE SPOKEN.
+            </h1>
+
+            {selectedPhoto && (
+              <img
+                className="knockout-photo"
+                src={selectedPhoto}
+                alt={selected}
+              />
+            )}
+
+            <h2
+              style={{
+                color: '#fff',
+                fontSize: 'clamp(25px, 6vw, 36px)',
+                margin: '20px 0 8px'
+              }}
+            >
+              {selected}
+            </h2>
+
+            <p
+              style={{
+                color: '#dfbb76',
+                letterSpacing: '2px',
+                fontWeight: 900,
+                fontSize: '13px'
+              }}
+            >
+              ONE VOTE AGAINST {selected.toUpperCase()}
+            </p>
+
+            <p style={{ color: '#aaa', fontSize: '13px', margin: '20px 0' }}>
+              {modalMessage}
+            </p>
+
+            <p
+              style={{
+                color: '#f5dca3',
+                letterSpacing: '3px',
+                fontSize: '11px',
+                fontWeight: 800
+              }}
+            >
+              THE COUNTDOWN CONTINUES.
+            </p>
+
+            <button
+              className="knockout-back"
+              onClick={() => {
+                setSelected(null);
+                setModalStatus('confirm');
+                setModalMessage('');
+              }}
+            >
+              BACK TO THE ARENA
+            </button>
+          </section>
+        </div>
+      )}
+    </main>
+  );
+}
+
