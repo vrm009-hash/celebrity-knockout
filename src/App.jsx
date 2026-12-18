@@ -56,6 +56,12 @@ export default function App() {
   const [photos, setPhotos] = useState({});
   const [selected, setSelected] = useState(null);
   const [search, setSearch] = useState('');
+  const [votes, setVotes] = useState({});
+  const [canVote, setCanVote] = useState(false);
+  const [voteReady, setVoteReady] = useState(false);
+  const [voting, setVoting] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [nextVoteAt, setNextVoteAt] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -65,8 +71,7 @@ export default function App() {
         const titles = celebrities.map(person => person.wiki).join('|');
         const url =
           'https://en.wikipedia.org/w/api.php?action=query&format=json&prop=pageimages&piprop=thumbnail&pithumbsize=600&titles=' +
-          encodeURIComponent(titles) +
-          '&origin=*';
+          encodeURIComponent(titles) + '&origin=*';
 
         const response = await fetch(url);
         if (!response.ok) throw new Error('Photo request failed');
@@ -86,13 +91,76 @@ export default function App() {
       }
     }
 
+    async function loadVoting() {
+      try {
+        const response = await fetch('/api/vote');
+        const data = await response.json();
+
+        if (!response.ok) throw new Error(data.error || 'Voting unavailable');
+
+        if (active) {
+          const totals = {};
+          (data.votes || []).forEach(item => {
+            totals[item.celebrity_id] = Number(item.votes);
+          });
+
+          setVotes(totals);
+          setCanVote(Boolean(data.canVote));
+          setNextVoteAt(data.nextVoteAt || null);
+          setVoteReady(true);
+        }
+      } catch (error) {
+        if (active) {
+          setNotice('Voting service is unavailable. Please try again later.');
+          setVoteReady(true);
+        }
+      }
+    }
+
     loadPhotos();
+    loadVoting();
+
     return () => { active = false; };
   }, []);
 
   const filtered = celebrities.filter(person =>
     person.name.toLowerCase().includes(search.toLowerCase())
   );
+
+  async function submitVote() {
+    if (!selected || !canVote || voting) return;
+
+    setVoting(true);
+    setNotice('');
+
+    try {
+      const response = await fetch('/api/vote', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ celebrity: selected })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Your vote could not be submitted.');
+      }
+
+      setVotes(previous => ({
+        ...previous,
+        [selected]: (previous[selected] || 0) + 1
+      }));
+
+      setCanVote(false);
+      setNextVoteAt(new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString());
+      setNotice(`Your vote against ${selected} has been recorded.`);
+      setSelected(null);
+    } catch (error) {
+      setNotice(error.message);
+    } finally {
+      setVoting(false);
+    }
+  }
 
   return (
     <main className="app">
@@ -156,7 +224,7 @@ export default function App() {
         </div>
 
         <div className="celebrity-grid">
-          {filtered.map((person, index) => {
+          {filtered.map(person => {
             const photo = photos[person.wiki.toLowerCase()];
             const isSelected = selected === person.name;
 
@@ -167,11 +235,7 @@ export default function App() {
               >
                 <div className="portrait">
                   {photo ? (
-                    <img
-                      src={photo}
-                      alt={person.name}
-                      loading="lazy"
-                    />
+                    <img src={photo} alt={person.name} loading="lazy" />
                   ) : (
                     <div className="portrait-placeholder">
                       {initials(person.name)}
@@ -185,11 +249,16 @@ export default function App() {
 
                 <div className="card-info">
                   <h3>{person.name}</h3>
+                  <p className="vote-count">
+                    {(votes[person.name] || 0).toLocaleString()} votes
+                  </p>
                   <button
                     className="vote-out"
-                    onClick={() =>
-                      setSelected(isSelected ? null : person.name)
-                    }
+                    disabled={!voteReady || !canVote || voting}
+                    onClick={() => {
+                      setSelected(isSelected ? null : person.name);
+                      setNotice('');
+                    }}
                   >
                     {isSelected ? '✓ SELECTED' : 'VOTE OUT'}
                   </button>
@@ -203,15 +272,37 @@ export default function App() {
           <div className="selection-notice">
             <div>
               <strong>{selected} selected</strong>
-              <p>Your selection is ready. Voting is not connected yet.</p>
+              <p>Confirm your vote to eliminate this celebrity.</p>
             </div>
+            <button
+              onClick={submitVote}
+              disabled={voting || !canVote}
+            >
+              {voting ? 'SUBMITTING...' : 'CONFIRM VOTE'}
+            </button>
             <button onClick={() => setSelected(null)}>CANCEL</button>
           </div>
         )}
 
-        <p className="voting-note">
-          Voting system coming next · One vote per browser every 24 hours
-        </p>
+        {notice && (
+          <p className="voting-note" role="status">{notice}</p>
+        )}
+
+        {!voteReady && (
+          <p className="voting-note">Connecting to voting system...</p>
+        )}
+
+        {voteReady && !canVote && nextVoteAt && (
+          <p className="voting-note">
+            Your vote has been used. Your next vote is available after 24 hours.
+          </p>
+        )}
+
+        {voteReady && canVote && (
+          <p className="voting-note">
+            One vote per browser every 24 hours.
+          </p>
+        )}
       </section>
 
       <footer className="footer">
