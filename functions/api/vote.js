@@ -88,6 +88,7 @@ async function finishExpiredRound(DB, championship, round) {
   `).bind(round.id).all();
 
   const totals = result.results || [];
+
   const highest = totals.length
     ? Math.max(...totals.map(item => Number(item.votes)))
     : 0;
@@ -98,7 +99,8 @@ async function finishExpiredRound(DB, championship, round) {
 
   const statements = [
     DB.prepare(`
-      UPDATE rounds SET status = 'completed'
+      UPDATE rounds
+      SET status = 'completed'
       WHERE id = ? AND status = 'active'
     `).bind(round.id)
   ];
@@ -119,7 +121,8 @@ async function finishExpiredRound(DB, championship, round) {
 
     statements.push(
       DB.prepare(`
-        UPDATE celebrities SET eliminated = 1
+        UPDATE celebrities
+        SET eliminated = 1
         WHERE id = ?
       `).bind(item.celebrity_id)
     );
@@ -128,7 +131,8 @@ async function finishExpiredRound(DB, championship, round) {
   await DB.batch(statements);
 
   const remaining = await DB.prepare(`
-    SELECT name FROM celebrities
+    SELECT name
+    FROM celebrities
     WHERE eliminated = 0
     ORDER BY name
   `).all();
@@ -155,9 +159,11 @@ async function getCurrentChampionship(DB) {
   await seedCelebrities(DB);
 
   let championship = await DB.prepare(`
-    SELECT * FROM championships
+    SELECT *
+    FROM championships
     WHERE status = 'active'
-    ORDER BY id DESC LIMIT 1
+    ORDER BY id DESC
+    LIMIT 1
   `).first();
 
   if (!championship) {
@@ -167,9 +173,11 @@ async function getCurrentChampionship(DB) {
     `).run();
 
     championship = await DB.prepare(`
-      SELECT * FROM championships
+      SELECT *
+      FROM championships
       WHERE status = 'active'
-      ORDER BY id DESC LIMIT 1
+      ORDER BY id DESC
+      LIMIT 1
     `).first();
   }
 
@@ -178,9 +186,12 @@ async function getCurrentChampionship(DB) {
   }
 
   let round = await DB.prepare(`
-    SELECT * FROM rounds
-    WHERE championship_id = ? AND status = 'active'
-    ORDER BY round_number DESC LIMIT 1
+    SELECT *
+    FROM rounds
+    WHERE championship_id = ?
+      AND status = 'active'
+    ORDER BY round_number DESC
+    LIMIT 1
   `).bind(championship.id).first();
 
   if (round) {
@@ -188,26 +199,62 @@ async function getCurrentChampionship(DB) {
   }
 
   round = await DB.prepare(`
-    SELECT * FROM rounds
-    WHERE championship_id = ? AND status = 'active'
-    ORDER BY round_number DESC LIMIT 1
+    SELECT *
+    FROM rounds
+    WHERE championship_id = ?
+      AND status = 'active'
+    ORDER BY round_number DESC
+    LIMIT 1
+  `).bind(championship.id).first();
+
+  championship = await DB.prepare(`
+    SELECT *
+    FROM championships
+    WHERE id = ?
   `).bind(championship.id).first();
 
   if (!round && championship.status === 'active') {
     await createRound(DB, championship.id);
 
     round = await DB.prepare(`
-      SELECT * FROM rounds
-      WHERE championship_id = ? AND status = 'active'
-      ORDER BY round_number DESC LIMIT 1
+      SELECT *
+      FROM rounds
+      WHERE championship_id = ?
+        AND status = 'active'
+      ORDER BY round_number DESC
+      LIMIT 1
     `).bind(championship.id).first();
   }
 
-  championship = await DB.prepare(`
-    SELECT * FROM championships WHERE id = ?
-  `).bind(championship.id).first();
-
   return { championship, round };
+}
+
+async function getCompletedRound(DB, championshipId) {
+  const completed = await DB.prepare(`
+    SELECT id, round_number, starts_at, ends_at
+    FROM rounds
+    WHERE championship_id = ?
+      AND status = 'completed'
+    ORDER BY round_number DESC
+    LIMIT 1
+  `).bind(championshipId).first();
+
+  if (!completed) return null;
+
+  const result = await DB.prepare(`
+    SELECT celebrity_id, vote_count, eliminated_at
+    FROM eliminations
+    WHERE round_id = ?
+    ORDER BY vote_count DESC, celebrity_id ASC
+  `).bind(completed.id).all();
+
+  return {
+    id: completed.id,
+    number: completed.round_number,
+    startsAt: completed.starts_at,
+    endsAt: completed.ends_at,
+    eliminations: result.results || []
+  };
 }
 
 export async function onRequestGet({ request, env }) {
@@ -254,32 +301,45 @@ export async function onRequestGet({ request, env }) {
       `).bind(round.id).all();
 
       const existingVote = await env.DB.prepare(`
-        SELECT id FROM round_votes
-        WHERE round_id = ? AND voter_id = ?
+        SELECT id
+        FROM round_votes
+        WHERE round_id = ?
+          AND voter_id = ?
       `).bind(round.id, voterId).first();
 
       alreadyVoted = Boolean(existingVote);
     }
 
+    const lastCompletedRound = await getCompletedRound(
+      env.DB,
+      championship.id
+    );
+
     return reply({
       votes: lifetime.results || [],
       canVote: Boolean(round) && !alreadyVoted,
       nextVoteAt: alreadyVoted && round ? round.ends_at : null,
+
       round: round ? {
+        id: round.id,
         number: round.round_number,
         startsAt: round.starts_at,
         endsAt: round.ends_at,
         status: round.status
       } : null,
+
       championship: {
         id: championship.id,
         status: championship.status,
         champion: championship.champion
       },
+
       roundVotes: roundVotes.results || [],
       contestants: contestants.results || [],
-      eliminations: eliminations.results || []
+      eliminations: eliminations.results || [],
+      lastCompletedRound
     }, 200, cookie);
+
   } catch (error) {
     return reply({
       error: 'Could not load championship data.',
@@ -305,7 +365,9 @@ export async function onRequestPost({ request, env }) {
       typeof celebrity !== 'string' ||
       !CELEBRITIES.includes(celebrity)
     ) {
-      return reply({ error: 'Invalid celebrity selection.' }, 400);
+      return reply({
+        error: 'Invalid celebrity selection.'
+      }, 400);
     }
 
     const { championship, round } =
@@ -317,7 +379,9 @@ export async function onRequestPost({ request, env }) {
       }, 409);
     }
 
-    const endTime = new Date(round.ends_at.replace(' ', 'T') + 'Z');
+    const endTime = new Date(
+      round.ends_at.replace(' ', 'T') + 'Z'
+    );
 
     if (endTime <= new Date()) {
       return reply({
@@ -326,7 +390,9 @@ export async function onRequestPost({ request, env }) {
     }
 
     const contestant = await env.DB.prepare(`
-      SELECT eliminated FROM celebrities WHERE id = ?
+      SELECT eliminated
+      FROM celebrities
+      WHERE id = ?
     `).bind(celebrity).first();
 
     if (!contestant || contestant.eliminated) {
@@ -344,19 +410,24 @@ export async function onRequestPost({ request, env }) {
         `).bind(round.id, celebrity, voterId),
 
         env.DB.prepare(`
-          INSERT INTO votes (celebrity_id, voter_id)
+          INSERT INTO votes
+          (celebrity_id, voter_id)
           VALUES (?, ?)
         `).bind(celebrity, voterId)
       ]);
+
     } catch (error) {
+      const message = String(error.message || '').toLowerCase();
+
       if (
-        String(error.message || '').toLowerCase().includes('unique') ||
-        String(error.message || '').toLowerCase().includes('constraint')
+        message.includes('unique') ||
+        message.includes('constraint')
       ) {
         return reply({
           error: 'You have already voted in this round.'
         }, 429);
       }
+
       throw error;
     }
 
@@ -365,6 +436,7 @@ export async function onRequestPost({ request, env }) {
       message: 'Your vote has been recorded.',
       roundNumber: round.round_number
     });
+
   } catch (error) {
     return reply({
       error: 'Vote could not be recorded. Please try again.'
