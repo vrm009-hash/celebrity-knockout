@@ -52,116 +52,58 @@ function initials(name) {
   return name.split(' ').map(word => word[0]).join('').slice(0, 2);
 }
 
-const modalStyles = {
-  overlay: {
-    position: 'fixed',
-    inset: 0,
-    zIndex: 9999,
-    background: 'rgba(0,0,0,0.86)',
-    backdropFilter: 'blur(12px)',
-    WebkitBackdropFilter: 'blur(12px)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: '18px',
-    overflowY: 'auto'
-  },
-  panel: {
-    position: 'relative',
-    width: '100%',
-    maxWidth: '430px',
-    maxHeight: '90vh',
-    overflowY: 'auto',
-    background: 'linear-gradient(145deg, #20232b, #101116)',
-    border: '1px solid rgba(223,187,118,0.55)',
-    borderRadius: '18px',
-    padding: '25px 22px',
-    textAlign: 'center',
-    boxShadow: '0 25px 90px rgba(0,0,0,0.75)'
-  },
-  eyebrow: {
-    color: '#dfbb76',
-    fontSize: '11px',
-    letterSpacing: '3px',
-    fontWeight: 800,
-    marginBottom: '13px'
-  },
-  heading: {
-    color: '#fff',
-    fontSize: '27px',
-    fontWeight: 900,
-    margin: '0 0 8px',
-    lineHeight: 1.1
-  },
-  description: {
-    color: '#b8b8bd',
-    fontSize: '13px',
-    lineHeight: 1.6,
-    margin: '0 0 18px'
-  },
-  photo: {
-    width: '130px',
-    height: '150px',
-    objectFit: 'cover',
-    borderRadius: '12px',
-    border: '1px solid rgba(223,187,118,0.6)',
-    margin: '0 auto 15px',
-    display: 'block'
-  },
-  placeholder: {
-    width: '130px',
-    height: '150px',
-    borderRadius: '12px',
-    border: '1px solid rgba(223,187,118,0.6)',
-    background: '#292a30',
-    color: '#dfbb76',
-    fontSize: '35px',
-    fontWeight: 900,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    margin: '0 auto 15px'
-  },
-  name: {
-    color: '#f5dca3',
-    fontSize: '21px',
-    fontWeight: 800,
-    marginBottom: '20px'
-  },
-  confirm: {
-    width: '100%',
-    border: 0,
-    borderRadius: '7px',
-    padding: '15px',
-    background: '#dfbb76',
-    color: '#17130b',
-    fontWeight: 900,
-    fontSize: '13px',
-    letterSpacing: '1px',
-    cursor: 'pointer',
-    marginBottom: '10px'
-  },
-  cancel: {
-    width: '100%',
-    border: '1px solid #555',
-    borderRadius: '7px',
-    padding: '13px',
-    background: 'transparent',
-    color: '#eee',
-    fontWeight: 800,
-    fontSize: '12px',
-    letterSpacing: '1px',
-    cursor: 'pointer'
-  },
-  message: {
-    borderRadius: '8px',
-    padding: '14px',
-    marginBottom: '15px',
-    background: 'rgba(223,187,118,0.12)',
-    color: '#f5dca3',
-    fontSize: '13px',
-    lineHeight: 1.6
-  }
+const overlay = {
+  position: 'fixed',
+  inset: 0,
+  zIndex: 9999,
+  background: 'rgba(0,0,0,0.91)',
+  backdropFilter: 'blur(14px)',
+  WebkitBackdropFilter: 'blur(14px)',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  padding: '18px',
+  overflowY: 'auto'
+};
+
+const panel = {
+  width: '100%',
+  maxWidth: '430px',
+  maxHeight: '90vh',
+  overflowY: 'auto',
+  background: 'linear-gradient(145deg,#20232b,#101116)',
+  border: '1px solid rgba(223,187,118,.55)',
+  borderRadius: '18px',
+  padding: '25px 22px',
+  textAlign: 'center',
+  boxShadow: '0 25px 90px rgba(0,0,0,.75)'
+};
+
+const goldButton = {
+  width: '100%',
+  border: 0,
+  borderRadius: '7px',
+  padding: '15px',
+  background: '#dfbb76',
+  color: '#17130b',
+  fontWeight: 900,
+  fontSize: '13px',
+  letterSpacing: '1px',
+  cursor: 'pointer',
+  marginBottom: '10px'
+};
+
+const darkButton = {
+  width: '100%',
+  border: '1px solid #555',
+  borderRadius: '7px',
+  padding: '13px',
+  background: 'transparent',
+  color: '#eee',
+  fontWeight: 800,
+  fontSize: '12px',
+  letterSpacing: '1px',
+  cursor: 'pointer'
 };
 
 export default function App() {
@@ -265,7 +207,7 @@ export default function App() {
 
     setVoting(true);
     setModalStatus('loading');
-    setModalMessage('Your vote is being submitted. Please wait...');
+    setModalMessage('Recording your decision...');
 
     try {
       const response = await fetch('/api/vote', {
@@ -287,8 +229,8 @@ export default function App() {
 
       setCanVote(false);
       setNextVoteAt(new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString());
-      setModalStatus('success');
-      setModalMessage(`Your vote against ${selected} has been recorded successfully.`);
+      setModalStatus('reveal');
+      setModalMessage('Your vote against ' + selected + ' has been recorded successfully.');
     } catch (error) {
       setModalStatus('error');
       setModalMessage(error.message);
@@ -299,6 +241,58 @@ export default function App() {
 
   return (
     <main className="app">
+      <style>{`
+        @keyframes revealEnter {
+          from { opacity: 0; transform: translateY(28px) scale(.97); }
+          to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes goldPulse {
+          0%,100% { opacity: .45; transform: scale(.96); }
+          50% { opacity: .9; transform: scale(1.05); }
+        }
+        @keyframes revealText {
+          from { opacity: 0; letter-spacing: 12px; }
+          to { opacity: 1; letter-spacing: 3px; }
+        }
+        .knockout-reveal {
+          animation: revealEnter .75s cubic-bezier(.2,.8,.2,1) both;
+        }
+        .knockout-glow {
+          position: absolute;
+          width: 300px;
+          height: 300px;
+          border-radius: 50%;
+          background: radial-gradient(circle,rgba(223,187,118,.2),transparent 70%);
+          animation: goldPulse 3s ease-in-out infinite;
+          pointer-events: none;
+        }
+        .knockout-reveal-title {
+          animation: revealText 1s ease both;
+        }
+        .knockout-photo {
+          width:  min(58vw,230px);
+          height: min(58vw,270px);
+          object-fit: cover;
+          border-radius: 12px;
+          border: 1px solid rgba(223,187,118,.8);
+          box-shadow: 0 0 45px rgba(223,187,118,.17);
+          position: relative;
+        }
+        .knockout-back {
+          width: 100%;
+          max-width: 310px;
+          padding: 16px;
+          border: 0;
+          border-radius: 6px;
+          background: linear-gradient(100deg,#c69b53,#f5dca3,#c69b53);
+          color: #17130b;
+          font-weight: 900;
+          letter-spacing: 1.5px;
+          cursor: pointer;
+          margin-top: 12px;
+        }
+      `}</style>
+
       <header className="navbar">
         <a className="logo" href="#top">
           <span className="logo-mark">K</span>
@@ -423,115 +417,166 @@ export default function App() {
         <span>© 2026 CELEBRITY KNOCKOUT</span>
       </footer>
 
-      {selected && (
-        <div
-          style={modalStyles.overlay}
-          role="presentation"
-        >
-          <section
-            style={modalStyles.panel}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="vote-modal-title"
-          >
-            <p style={modalStyles.eyebrow}>
-              {modalStatus === 'success' ? 'VOTE CONFIRMED' : 'YOUR DECISION'}
+      {selected && modalStatus !== 'reveal' && (
+        <div style={overlay}>
+          <section style={panel} role="dialog" aria-modal="true">
+            <p style={{ color: '#dfbb76', fontSize: '11px', letterSpacing: '3px', fontWeight: 800 }}>
+              {modalStatus === 'error' ? 'VOTE NOT COMPLETED' : 'YOUR DECISION'}
             </p>
 
-            <h2 id="vote-modal-title" style={modalStyles.heading}>
-              {modalStatus === 'success'
-                ? 'VOTE RECORDED'
-                : modalStatus === 'error'
-                  ? 'VOTE NOT COMPLETED'
-                  : 'CONFIRM ELIMINATION'}
+            <h2 style={{ color: '#fff', fontSize: '27px', margin: '10px 0' }}>
+              {modalStatus === 'error' ? 'PLEASE TRY AGAIN' : modalStatus === 'loading' ? 'RECORDING VOTE' : 'CONFIRM ELIMINATION'}
             </h2>
 
-            <p style={modalStyles.description}>
-              {modalStatus === 'success'
-                ? 'Your decision has been added to the global vote.'
-                : modalStatus === 'error'
-                  ? 'Something went wrong while recording your vote.'
-                  : 'Are you sure you want to vote this celebrity out?'}
+            <p style={{ color: '#b8b8bd', fontSize: '13px', lineHeight: 1.6 }}>
+              {modalStatus === 'error'
+                ? 'Something went wrong while recording your vote.'
+                : 'Are you sure you want to vote this celebrity out?'}
             </p>
 
             {selectedPhoto ? (
-              <img
-                src={selectedPhoto}
-                alt={selected}
-                style={modalStyles.photo}
-              />
+              <img src={selectedPhoto} alt={selected} style={{ width: '130px', height: '150px', objectFit: 'cover', borderRadius: '12px', margin: '12px auto', display: 'block' }} />
             ) : (
-              <div style={modalStyles.placeholder}>
+              <div style={{ ...panel, width: '130px', height: '100px', margin: '15px auto', padding: '25px', color: '#dfbb76' }}>
                 {initials(selected)}
               </div>
             )}
 
-            <div style={modalStyles.name}>{selected}</div>
+            <h3 style={{ color: '#f5dca3', margin: '8px 0 20px' }}>{selected}</h3>
 
             {modalStatus === 'loading' && (
-              <div style={modalStyles.message}>
-                <span>⏳ </span>{modalMessage}
-              </div>
+              <p style={{ color: '#f5dca3', padding: '12px' }}>⏳ {modalMessage}</p>
             )}
 
-            {(modalStatus === 'success' || modalStatus === 'error') && (
-              <div style={modalStyles.message} role="status">
-                {modalStatus === 'success' ? '✓ ' : '⚠ '}
-                {modalMessage}
-              </div>
+            {modalStatus === 'error' && (
+              <p style={{ color: '#f5dca3', padding: '12px' }}>{modalMessage}</p>
             )}
 
             {modalStatus === 'confirm' && (
               <>
-                <button
-                  type="button"
-                  style={modalStyles.confirm}
-                  onClick={submitVote}
-                  disabled={voting}
-                >
-                  CONFIRM VOTE
-                </button>
-                <button
-                  type="button"
-                  style={modalStyles.cancel}
-                  onClick={closeConfirmation}
-                >
-                  CANCEL
-                </button>
+                <button style={goldButton} onClick={submitVote}>CONFIRM VOTE</button>
+                <button style={darkButton} onClick={closeConfirmation}>CANCEL</button>
               </>
             )}
 
             {modalStatus === 'error' && (
               <>
-                <button
-                  type="button"
-                  style={modalStyles.confirm}
-                  onClick={() => {
-                    setModalStatus('confirm');
-                    setModalMessage('');
-                  }}
-                >
-                  TRY AGAIN
-                </button>
-                <button
-                  type="button"
-                  style={modalStyles.cancel}
-                  onClick={closeConfirmation}
-                >
-                  CLOSE
-                </button>
+                <button style={goldButton} onClick={() => { setModalStatus('confirm'); setModalMessage(''); }}>TRY AGAIN</button>
+                <button style={darkButton} onClick={closeConfirmation}>CLOSE</button>
               </>
             )}
+          </section>
+        </div>
+      )}
 
-            {modalStatus === 'success' && (
-              <button
-                type="button"
-                style={modalStyles.confirm}
-                onClick={closeConfirmation}
-              >
-                DONE
-              </button>
+      {selected && modalStatus === 'reveal' && (
+        <div style={{
+          ...overlay,
+          background: 'radial-gradient(ellipse at 50% 38%,#292116 0%,#100e0b 42%,#050608 100%)',
+          padding: '24px 18px'
+        }}>
+          <div className="knockout-glow" />
+
+          <section className="knockout-reveal" style={{
+            position: 'relative',
+            width: '100%',
+            maxWidth: '560px',
+            textAlign: 'center',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            padding: '12px 8px'
+          }}>
+            <p style={{
+              color: '#dfbb76',
+              fontSize: '11px',
+              letterSpacing: '4px',
+              fontWeight: 900,
+              marginBottom: '22px'
+            }}>
+              CELEBRITY KNOCKOUT
+            </p>
+
+            <h1 className="knockout-reveal-title" style={{
+              color: '#f5dca3',
+              fontSize: 'clamp(27px,7vw,48px)',
+              lineHeight: 1.08,
+              fontWeight: 900,
+              margin: '0 0 12px',
+              textShadow: '0 0 30px rgba(223,187,118,.25)'
+            }}>
+              THE PEOPLE<br />HAVE SPOKEN.
+            </h1>
+
+            <div style={{
+              width: '75px',
+              height: '2px',
+              background: 'linear-gradient(90deg,transparent,#dfbb76,transparent)',
+              margin: '12px auto 22px'
+            }} />
+
+            {selectedPhoto ? (
+              <img className="knockout-photo" src={selectedPhoto} alt={selected} />
+            ) : (
+              <div style={{
+                width: '190px',
+                height: '220px',
+                border: '1px solid #a98951',
+                borderRadius: '12px',
+                background: '#24201a',
+                color: '#dfbb76',
+                display: 'grid',
+                placeItems: 'center',
+                fontSize: '48px',
+                fontWeight: 900
+              }}>
+                {initials(selected)}
+              </div>
             )}
+
+            <p style={{
+              color: '#c6a66b',
+              fontSize: '12px',
+              fontWeight: 900,
+              letterSpacing: '4px',
+              margin: '25px 0 10px'
+            }}>
+              ONE VOTE AGAINST
+            </p>
+
+            <h2 style={{
+              color: '#fff',
+              fontSize: 'clamp(24px,6vw,38px)',
+              fontWeight: 900,
+              lineHeight: 1.15,
+              margin: '0 0 22px'
+            }}>
+              {selected.toUpperCase()}
+            </h2>
+
+            <p style={{
+              color: '#dfbb76',
+              fontSize: '14px',
+              fontWeight: 900,
+              letterSpacing: '3px',
+              marginBottom: '10px'
+            }}>
+              THE COUNTDOWN CONTINUES.
+            </p>
+
+            <p style={{
+              color: '#aaa',
+              fontSize: '12px',
+              lineHeight: 1.6,
+              maxWidth: '330px',
+              margin: '0 auto 20px'
+            }}>
+              {modalMessage}
+            </p>
+
+            <button className="knockout-back" onClick={closeConfirmation}>
+              BACK TO ARENA
+            </button>
           </section>
         </div>
       )}
