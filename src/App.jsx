@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 
 const celebrities = [
   { name: 'Cristiano Ronaldo', field: 'FOOTBALL', wiki: 'Cristiano Ronaldo' },
@@ -50,6 +50,30 @@ const celebrities = [
 
 function initials(name) {
   return name.split(' ').map(word => word[0]).join('').slice(0, 2);
+}
+
+function parseServerDate(value) {
+  if (!value) return null;
+
+  const normalized = String(value).includes('T')
+    ? String(value)
+    : String(value).replace(' ', 'T') + 'Z';
+
+  const date = new Date(normalized);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function formatCountdown(milliseconds) {
+  if (milliseconds === null || milliseconds <= 0) return '00:00:00';
+
+  const totalSeconds = Math.floor(milliseconds / 1000);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  return [hours, minutes, seconds]
+    .map(value => String(value).padStart(2, '0'))
+    .join(':');
 }
 
 const modalStyles = {
@@ -169,12 +193,17 @@ export default function App() {
   const [selected, setSelected] = useState(null);
   const [search, setSearch] = useState('');
   const [votes, setVotes] = useState({});
+  const [roundVotes, setRoundVotes] = useState({});
+  const [round, setRound] = useState(null);
+  const [championship, setChampionship] = useState(null);
+  const [contestants, setContestants] = useState([]);
   const [canVote, setCanVote] = useState(false);
   const [voteReady, setVoteReady] = useState(false);
   const [voting, setVoting] = useState(false);
   const [notice, setNotice] = useState('');
   const [modalStatus, setModalStatus] = useState('confirm');
   const [modalMessage, setModalMessage] = useState('');
+  const [countdown, setCountdown] = useState('--:--:--');
 
   async function loadVoting() {
     try {
@@ -187,20 +216,21 @@ export default function App() {
         throw new Error(data.error || 'Voting unavailable');
       }
 
-      const totals = {};
-
+      const lifetimeTotals = {};
       (data.votes || []).forEach(item => {
-        totals[item.celebrity_id] = Number(item.votes);
+        lifetimeTotals[item.celebrity_id] = Number(item.votes || 0);
       });
 
-      // Support the current round vote format as well.
+      const currentRoundTotals = {};
       (data.roundVotes || []).forEach(item => {
-        if (item.celebrity_id && totals[item.celebrity_id] === undefined) {
-          totals[item.celebrity_id] = Number(item.votes || 0);
-        }
+        currentRoundTotals[item.celebrity_id] = Number(item.votes || 0);
       });
 
-      setVotes(totals);
+      setVotes(lifetimeTotals);
+      setRoundVotes(currentRoundTotals);
+      setRound(data.round || null);
+      setChampionship(data.championship || null);
+      setContestants(data.contestants || []);
       setCanVote(Boolean(data.canVote));
       setVoteReady(true);
       setNotice('');
@@ -251,6 +281,34 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!round?.endsAt) {
+      setCountdown('--:--:--');
+      return;
+    }
+
+    const endTime = parseServerDate(round.endsAt);
+
+    if (!endTime) {
+      setCountdown('--:--:--');
+      return;
+    }
+
+    function updateCountdown() {
+      const remaining = endTime.getTime() - Date.now();
+      setCountdown(formatCountdown(remaining));
+
+      if (remaining <= 0) {
+        loadVoting();
+      }
+    }
+
+    updateCountdown();
+    const timer = setInterval(updateCountdown, 1000);
+
+    return () => clearInterval(timer);
+  }, [round?.endsAt]);
+
   const filtered = celebrities.filter(person =>
     person.name.toLowerCase().includes(search.toLowerCase())
   );
@@ -260,8 +318,47 @@ export default function App() {
     ? photos[selectedPerson.wiki.toLowerCase()]
     : null;
 
+  const activeContestants = useMemo(() => {
+    if (!contestants.length) return celebrities;
+
+    const eliminatedNames = new Set(
+      contestants
+        .filter(person => person.eliminated)
+        .map(person => person.name)
+    );
+
+    return celebrities.filter(person => !eliminatedNames.has(person.name));
+  }, [contestants]);
+
+  const totalRoundVotes = Object.values(roundVotes).reduce(
+    (total, count) => total + Number(count || 0),
+    0
+  );
+
+  const leaderboard = useMemo(() => {
+    return activeContestants
+      .map(person => ({
+        ...person,
+        votes: Number(roundVotes[person.name] || 0)
+      }))
+      .sort((a, b) => {
+        if (b.votes !== a.votes) return b.votes - a.votes;
+        return celebrities.indexOf(a) - celebrities.indexOf(b);
+      })
+      .slice(0, 5);
+  }, [activeContestants, roundVotes]);
+
+  const highestLeaderboardVote = Math.max(
+    1,
+    ...leaderboard.map(person => person.votes)
+  );
+
   function openConfirmation(name) {
     if (!canVote || !voteReady || voting) return;
+
+    const contestant = contestants.find(person => person.name === name);
+    if (contestant?.eliminated) return;
+
     setSelected(name);
     setModalStatus('confirm');
     setModalMessage('');
@@ -299,8 +396,6 @@ export default function App() {
         `Your vote against ${selected} has been recorded successfully.`
       );
 
-      // Ask the backend for the real current vote totals and eligibility.
-      // Do not calculate a local 24-hour or 12-hour cooldown.
       await loadVoting();
     } catch (error) {
       setModalStatus('error');
@@ -355,7 +450,7 @@ export default function App() {
             </p>
           </div>
           <div className="contestant-count">
-            <strong>44</strong>
+            <strong>{activeContestants.length}</strong>
             <span>IN THE ARENA</span>
           </div>
         </div>
@@ -374,6 +469,10 @@ export default function App() {
         <div className="celebrity-grid">
           {filtered.map(person => {
             const photo = photos[person.wiki.toLowerCase()];
+            const contestant = contestants.find(
+              item => item.name === person.name
+            );
+            const eliminated = Boolean(contestant?.eliminated);
 
             return (
               <article className="celebrity-card" key={person.name}>
@@ -388,21 +487,23 @@ export default function App() {
                   <span className="rank">
                     #{String(celebrities.indexOf(person) + 1).padStart(2, '0')}
                   </span>
-                  <span className="portrait-tag">{person.field}</span>
+                  <span className="portrait-tag">
+                    {eliminated ? 'ELIMINATED' : person.field}
+                  </span>
                 </div>
 
                 <div className="card-info">
                   <h3>{person.name}</h3>
                   <p className="vote-count">
-                    {(votes[person.name] || 0).toLocaleString()} votes
+                    {(votes[person.name] || 0).toLocaleString()} lifetime votes
                   </p>
                   <button
                     type="button"
                     className="vote-out"
-                    disabled={!voteReady || !canVote || voting}
+                    disabled={!voteReady || !canVote || voting || eliminated}
                     onClick={() => openConfirmation(person.name)}
                   >
-                    VOTE OUT
+                    {eliminated ? 'ELIMINATED' : 'VOTE OUT'}
                   </button>
                 </div>
               </article>
@@ -431,92 +532,221 @@ export default function App() {
         )}
       </section>
 
-      <footer className="footer">
-        <div className="footer-logo">CELEBRITY <b>KNOCKOUT</b></div>
-        <p>GLOBAL FAME. ONE LAST SURVIVOR.</p>
-        <span>© 2026 CELEBRITY KNOCKOUT</span>
+      <section className="live-overview" id="live-championship">
+        <div className="live-heading">
+          <div>
+            <p className="eyebrow">THE GLOBAL BATTLE</p>
+            <h2>LIVE <span>CHAMPIONSHIP</span></h2>
+            <p className="section-copy">
+              Every vote changes the fate of the arena.
+            </p>
+          </div>
+          <div className="live-indicator">
+            <i /> LIVE
+          </div>
+        </div>
+
+        <div className="live-stats">
+          <div className="live-stat">
+            <span>CURRENT ROUND</span>
+            <strong>{round?.number ?? '--'}</strong>
+            <small>12-HOUR ELIMINATION ROUND</small>
+          </div>
+
+          <div className="live-stat">
+            <span>NEXT ELIMINATION IN</span>
+            <strong className="status-word">{countdown}</strong>
+            <small>COUNTDOWN TO ROUND END</small>
+          </div>
+
+          <div className="live-stat">
+            <span>VOTES THIS ROUND</span>
+            <strong>{totalRoundVotes.toLocaleString()}</strong>
+            <small>LIVE ROUND VOTE TOTAL</small>
+          </div>
+
+          <div className="live-stat">
+            <span>STARS REMAINING</span>
+            <strong>{activeContestants.length}</strong>
+            <small>ACTIVE CONTESTANTS</small>
+          </div>
+        </div>
+
+        <p className="live-footnote">
+          {championship?.status === 'completed'
+            ? `CHAMPIONSHIP COMPLETE${championship.champion ? ` · CHAMPION: ${championship.champion}` : ''}`
+            : 'Live figures refresh automatically from the championship database.'}
+        </p>
+      </section>
+
+      <section className="leaderboard-section" id="leaderboard">
+        <div className="leaderboard-heading">
+          <div>
+            <p className="eyebrow">THE RACE FOR SURVIVAL</p>
+            <h2>ROUND <span>LEADERS</span></h2>
+            <p className="section-copy">
+              The five stars receiving the most votes in this round.
+            </p>
+          </div>
+          <div className="leaderboard-total">
+            <strong>{totalRoundVotes.toLocaleString()}</strong>
+            <span>ROUND VOTES</span>
+          </div>
+        </div>
+
+        <div className="leaderboard-list">
+          {leaderboard.map((person, index) => {
+            const photo = photos[person.wiki.toLowerCase()];
+            const percentage = (person.votes / highestLeaderboardVote) * 100;
+
+            return (
+              <div className="leaderboard-row" key={person.name}>
+                <div className="leader-position">
+                  {String(index + 1).padStart(2, '0')}
+                </div>
+
+                <div className="leader-photo">
+                  {photo ? (
+                    <img src={photo} alt={person.name} loading="lazy" />
+                  ) : (
+                    initials(person.name)
+                  )}
+                </div>
+
+                <div className="leader-details">
+                  <strong>{person.name}</strong>
+                  <span>{person.field}</span>
+                  <div className="leader-track">
+                    <div style={{ width: `${percentage}%` }} />
+                  </div>
+                </div>
+
+                <div className="leader-votes">
+                  <strong>{person.votes.toLocaleString()}</strong>
+                  <span>VOTES</span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <p className="leaderboard-note">
+          Rankings are based on current-round
+          votes, not lifetime totals.
+          Ties are displayed in the original contestant order.
+        </p>
+      </section>
+      
+      <footer className="site-footer">
+        <a className="logo" href="#top">
+          <span className="logo-mark">K</span>
+          CELEBRITY <b>KNOCKOUT</b>
+        </a>
+        <p>FAME IS FRAGILE. THE WORLD DECIDES.</p>
+        <span>AN ENTERTAINMENT VOTING EXPERIENCE</span>
       </footer>
 
-      {selected && (
+      {selected && selectedPerson && (
         <div
           style={modalStyles.overlay}
-          role="presentation"
+          onClick={closeConfirmation}
         >
-          <section
+          <div
             style={modalStyles.panel}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="vote-modal-title"
+            onClick={event => event.stopPropagation()}
           >
-            <p style={modalStyles.eyebrow}>
-              {modalStatus === 'success' ? 'VOTE CONFIRMED' : 'YOUR DECISION'}
-            </p>
-
-            <h2 id="vote-modal-title" style={modalStyles.heading}>
+            <div style={modalStyles.eyebrow}>
               {modalStatus === 'success'
-                ? 'VOTE RECORDED'
+                ? 'VOTE CONFIRMED'
                 : modalStatus === 'error'
                   ? 'VOTE NOT COMPLETED'
-                  : 'CONFIRM ELIMINATION'}
+                  : modalStatus === 'loading'
+                    ? 'PROCESSING'
+                    : 'FINAL DECISION'}
+            </div>
+
+            <h2 style={modalStyles.heading}>
+              {modalStatus === 'success'
+                ? 'YOUR VOTE COUNTS.'
+                : modalStatus === 'error'
+                  ? 'SOMETHING WENT WRONG.'
+                  : modalStatus === 'loading'
+                    ? 'SUBMITTING VOTE...'
+                    : 'VOTE OUT THIS STAR?'}
             </h2>
 
             <p style={modalStyles.description}>
-              {modalStatus === 'success'
-                ? 'Your decision has been added to the global vote.'
-                : modalStatus === 'error'
-                  ? 'Something went wrong while recording your vote.'
-                  : 'Are you sure you want to vote this celebrity out?'}
+              {modalStatus === 'confirm'
+                ? 'You are about to cast your elimination vote against:'
+                : modalMessage}
             </p>
 
             {selectedPhoto ? (
               <img
                 src={selectedPhoto}
-                alt={selected}
+                alt={selectedPerson.name}
                 style={modalStyles.photo}
               />
             ) : (
               <div style={modalStyles.placeholder}>
-                {initials(selected)}
+                {initials(selectedPerson.name)}
               </div>
             )}
 
-            <div style={modalStyles.name}>{selected}</div>
-
-            {modalStatus === 'loading' && (
-              <div style={modalStyles.message}>
-                <span>⏳ </span>{modalMessage}
-              </div>
-            )}
-
-            {(modalStatus === 'success' || modalStatus === 'error') && (
-              <div style={modalStyles.message} role="status">
-                {modalStatus === 'success' ? '✓ ' : '⚠ '}
-                {modalMessage}
-              </div>
-            )}
+            <div style={modalStyles.name}>
+              {selectedPerson.name}
+            </div>
 
             {modalStatus === 'confirm' && (
               <>
+                <p style={modalStyles.description}>
+                  This vote cannot be changed. You can cast one vote per browser during each 12-hour round.
+                </p>
                 <button
                   type="button"
                   style={modalStyles.confirm}
                   onClick={submitVote}
-                  disabled={voting}
+                  disabled={voting || !canVote}
                 >
-                  CONFIRM VOTE
+                  CONFIRM ELIMINATION VOTE
                 </button>
                 <button
                   type="button"
                   style={modalStyles.cancel}
                   onClick={closeConfirmation}
+                  disabled={voting}
                 >
                   CANCEL
                 </button>
               </>
             )}
 
+            {modalStatus === 'loading' && (
+              <div style={modalStyles.message}>
+                Please wait while the server records your vote.
+              </div>
+            )}
+
+            {modalStatus === 'success' && (
+              <>
+                <div style={modalStyles.message}>
+                  Your elimination vote has been recorded successfully.
+                </div>
+                <button
+                  type="button"
+                  style={modalStyles.confirm}
+                  onClick={closeConfirmation}
+                >
+                  RETURN TO THE ARENA
+                </button>
+              </>
+            )}
+
             {modalStatus === 'error' && (
               <>
+                <div style={modalStyles.message}>
+                  {modalMessage}
+                </div>
                 <button
                   type="button"
                   style={modalStyles.confirm}
@@ -536,17 +766,7 @@ export default function App() {
                 </button>
               </>
             )}
-
-            {modalStatus === 'success' && (
-              <button
-                type="button"
-                style={modalStyles.confirm}
-                onClick={closeConfirmation}
-              >
-                DONE
-              </button>
-            )}
-          </section>
+          </div>
         </div>
       )}
     </main>
