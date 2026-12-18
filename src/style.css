@@ -582,3 +582,340 @@ button, a {
     font-size: 33px;
   }
 }
+/* LIVE GLOBAL OVERVIEW */
+.live-overview {
+  padding: 55px 0;
+  border-bottom: 1px solid #29292c;
+}
+
+.live-heading,
+.leaderboard-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+
+.live-heading h2,
+.leaderboard-heading h2 {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: clamp(32px, 5vw, 52px);
+  font-weight: 900;
+}
+
+.live-heading h2 span,
+.leaderboard-heading h2 span {
+  color: var(--gold);
+}
+
+.live-heading .eyebrow,
+.leaderboard-heading .eyebrow {
+  margin-bottom: 8px;
+}
+
+.live-indicator {
+  color: #e7c47d;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  white-space: nowrap;
+}
+
+.live-indicator i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  background: #e74444;
+  border-radius: 50%;
+  margin-right: 7px;
+  box-shadow: 0 0 12px #e74444;
+}
+
+.live-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 15px;
+  margin-top: 28px;
+}
+
+.live-stat {
+  padding: 23px;
+  background: linear-gradient(145deg, #1c1b19, #111215);
+  border: 1px solid #38332a;
+  border-radius: 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.live-stat span {
+  color: #aaa;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.live-stat strong {
+  color: var(--gold);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 42px;
+  line-height: 1;
+}
+
+.live-stat small {
+  color: #777;
+  font-size: 8px;
+  letter-spacing: 1px;
+}
+
+.live-stat .status-word {
+  font-size: 30px;
+}
+
+.live-footnote,
+.leaderboard-note {
+  color: #777;
+  font-size: 10px;
+  margin-top: 17px;
+  line-height: 1.6;
+}
+
+/* LEADERBOARD */
+.leaderboard-section {
+  padding: 65px 0;
+  border-bottom: 1px solid #29292c;
+}
+
+.leaderboard-total {
+  min-width: 100px;
+  text-align: right;
+}
+
+.leaderboard-total strong {
+  display: block;
+  color: var(--gold);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 34px;
+}
+
+.leaderboard-total span {
+  color: #888;
+  font-size: 8px;
+  letter-spacing: 1.3px;
+  font-weight: 800;
+}
+
+.leaderboard-list {
+  margin-top: 28px;
+  border-top: 1px solid #343438;
+}
+
+.leaderboard-row {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 13px 10px;
+  border-bottom: 1px solid #29292c;
+  background: linear-gradient(90deg, #171719, #101113);
+}
+
+.leader-position {
+  width: 27px;
+  color: var(--gold);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 23px;
+  font-weight: 900;
+  text-align: center;
+}
+
+.leader-photo {
+  width: 52px;
+  height: 57px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 5px;
+  background: #29231a;
+  display: grid;
+  place-items: center;
+  color: var(--gold);
+  font-weight: 900;
+}
+
+.leader-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+
+.leader-details {
+  min-width: 0;
+  flex: 1;
+}
+
+.leader-details strong {
+  display: block;
+  color: #f5f3ed;
+  font-size: 12px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.leader-details > span {
+  display: block;
+  color: #888;
+  font-size: 8px;
+  letter-spacing: 1px;
+  margin-top: 4px;
+}
+
+.leader-track,
+.pressure-track {
+  height: 5px;
+  background: #343238;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.leader-track {
+  margin-top: 9px;
+}
+
+.leader-track div,
+.pressure-track div {
+  height: 100%;
+  background: linear-gradient(90deg, #98713a, #f2d18c);
+  border-radius: inherit;
+  transition: width .5s ease;
+}
+
+.leader-votes {
+  min-width: 58px;
+  text-align: right;
+}
+
+.leader-votes strong {
+  display: block;
+  color: var(--gold);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 24px;
+}
+
+.leader-votes span {
+  color: #888;
+  font-size: 8px;
+  letter-spacing: 1px;
+}
+
+/* CELEBRITY CARD PRESSURE */
+.vote-count {
+  color: #aaa;
+  font-size: 10px;
+  margin-top: 5px;
+}
+
+.pressure-label {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 13px;
+  margin-bottom: 6px;
+  gap: 6px;
+}
+
+.pressure-label span {
+  color: #888;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.pressure-label strong {
+  color: var(--gold);
+  font-size: 9px;
+}
+
+.pressure-track {
+  height: 4px;
+  margin-bottom: 2px;
+}
+
+@media (max-width: 600px) {
+  .live-overview {
+    padding: 42px 0;
+  }
+
+  .live-heading,
+  .leaderboard-heading {
+    align-items: flex-start;
+  }
+
+  .live-heading h2,
+  .leaderboard-heading h2 {
+    font-size: 34px;
+  }
+
+  .live-stats {
+    gap: 8px;
+  }
+
+  .live-stat {
+    padding: 13px 9px;
+    min-width: 0;
+  }
+
+  .live-stat span {
+    font-size: 7px;
+    letter-spacing: .6px;
+  }
+
+  .live-stat strong {
+    font-size: 30px;
+  }
+
+  .live-stat .status-word {
+    font-size: 20px;
+  }
+
+  .live-stat small {
+    font-size: 6px;
+    line-height: 1.5;
+  }
+
+  .leaderboard-section {
+    padding: 45px 0;
+  }
+
+  .leaderboard-total {
+    min-width: 65px;
+  }
+
+  .leaderboard-total strong {
+    font-size: 26px;
+  }
+
+  .leaderboard-total span {
+    font-size: 7px;
+  }
+
+  .leaderboard-row {
+    gap: 9px;
+    padding: 11px 5px;
+  }
+
+  .leader-photo {
+    width: 43px;
+    height: 49px;
+  }
+
+  .leader-details strong {
+    font-size: 11px;
+  }
+
+  .leader-votes {
+    min-width: 45px;
+  }
+
+  .leader-votes strong {
+    font-size: 20px;
+  }
+}
