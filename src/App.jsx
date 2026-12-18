@@ -404,7 +404,13 @@ export default function App() {
       setVoting(false);
     }
   }
-
+  useEffect(() => {
+    fetch('/api/visits', {
+      method: 'POST'
+    }).catch(error => {
+      console.error('Visit tracking failed:', error);
+    });
+  }, []);
   return (
     <main className="app">
       <header className="navbar">
