@@ -52,6 +52,118 @@ function initials(name) {
   return name.split(' ').map(word => word[0]).join('').slice(0, 2);
 }
 
+const modalStyles = {
+  overlay: {
+    position: 'fixed',
+    inset: 0,
+    zIndex: 9999,
+    background: 'rgba(0,0,0,0.86)',
+    backdropFilter: 'blur(12px)',
+    WebkitBackdropFilter: 'blur(12px)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: '18px',
+    overflowY: 'auto'
+  },
+  panel: {
+    position: 'relative',
+    width: '100%',
+    maxWidth: '430px',
+    maxHeight: '90vh',
+    overflowY: 'auto',
+    background: 'linear-gradient(145deg, #20232b, #101116)',
+    border: '1px solid rgba(223,187,118,0.55)',
+    borderRadius: '18px',
+    padding: '25px 22px',
+    textAlign: 'center',
+    boxShadow: '0 25px 90px rgba(0,0,0,0.75)'
+  },
+  eyebrow: {
+    color: '#dfbb76',
+    fontSize: '11px',
+    letterSpacing: '3px',
+    fontWeight: 800,
+    marginBottom: '13px'
+  },
+  heading: {
+    color: '#fff',
+    fontSize: '27px',
+    fontWeight: 900,
+    margin: '0 0 8px',
+    lineHeight: 1.1
+  },
+  description: {
+    color: '#b8b8bd',
+    fontSize: '13px',
+    lineHeight: 1.6,
+    margin: '0 0 18px'
+  },
+  photo: {
+    width: '130px',
+    height: '150px',
+    objectFit: 'cover',
+    borderRadius: '12px',
+    border: '1px solid rgba(223,187,118,0.6)',
+    margin: '0 auto 15px',
+    display: 'block'
+  },
+  placeholder: {
+    width: '130px',
+    height: '150px',
+    borderRadius: '12px',
+    border: '1px solid rgba(223,187,118,0.6)',
+    background: '#292a30',
+    color: '#dfbb76',
+    fontSize: '35px',
+    fontWeight: 900,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    margin: '0 auto 15px'
+  },
+  name: {
+    color: '#f5dca3',
+    fontSize: '21px',
+    fontWeight: 800,
+    marginBottom: '20px'
+  },
+  confirm: {
+    width: '100%',
+    border: 0,
+    borderRadius: '7px',
+    padding: '15px',
+    background: '#dfbb76',
+    color: '#17130b',
+    fontWeight: 900,
+    fontSize: '13px',
+    letterSpacing: '1px',
+    cursor: 'pointer',
+    marginBottom: '10px'
+  },
+  cancel: {
+    width: '100%',
+    border: '1px solid #555',
+    borderRadius: '7px',
+    padding: '13px',
+    background: 'transparent',
+    color: '#eee',
+    fontWeight: 800,
+    fontSize: '12px',
+    letterSpacing: '1px',
+    cursor: 'pointer'
+  },
+  message: {
+    borderRadius: '8px',
+    padding: '14px',
+    marginBottom: '15px',
+    background: 'rgba(223,187,118,0.12)',
+    color: '#f5dca3',
+    fontSize: '13px',
+    lineHeight: 1.6
+  }
+};
+
 export default function App() {
   const [photos, setPhotos] = useState({});
   const [selected, setSelected] = useState(null);
@@ -62,6 +174,8 @@ export default function App() {
   const [voting, setVoting] = useState(false);
   const [notice, setNotice] = useState('');
   const [nextVoteAt, setNextVoteAt] = useState(null);
+  const [modalStatus, setModalStatus] = useState('confirm');
+  const [modalMessage, setModalMessage] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -127,11 +241,31 @@ export default function App() {
     person.name.toLowerCase().includes(search.toLowerCase())
   );
 
+  const selectedPerson = celebrities.find(person => person.name === selected);
+  const selectedPhoto = selectedPerson
+    ? photos[selectedPerson.wiki.toLowerCase()]
+    : null;
+
+  function openConfirmation(name) {
+    if (!canVote || !voteReady || voting) return;
+    setSelected(name);
+    setModalStatus('confirm');
+    setModalMessage('');
+  }
+
+  function closeConfirmation() {
+    if (voting) return;
+    setSelected(null);
+    setModalStatus('confirm');
+    setModalMessage('');
+  }
+
   async function submitVote() {
     if (!selected || !canVote || voting) return;
 
     setVoting(true);
-    setNotice('');
+    setModalStatus('loading');
+    setModalMessage('Your vote is being submitted. Please wait...');
 
     try {
       const response = await fetch('/api/vote', {
@@ -153,10 +287,11 @@ export default function App() {
 
       setCanVote(false);
       setNextVoteAt(new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString());
-      setNotice(`Your vote against ${selected} has been recorded.`);
-      setSelected(null);
+      setModalStatus('success');
+      setModalMessage(`Your vote against ${selected} has been recorded successfully.`);
     } catch (error) {
-      setNotice(error.message);
+      setModalStatus('error');
+      setModalMessage(error.message);
     } finally {
       setVoting(false);
     }
@@ -226,13 +361,9 @@ export default function App() {
         <div className="celebrity-grid">
           {filtered.map(person => {
             const photo = photos[person.wiki.toLowerCase()];
-            const isSelected = selected === person.name;
 
             return (
-              <article
-                className={`celebrity-card ${isSelected ? 'selected' : ''}`}
-                key={person.name}
-              >
+              <article className="celebrity-card" key={person.name}>
                 <div className="portrait">
                   {photo ? (
                     <img src={photo} alt={person.name} loading="lazy" />
@@ -255,34 +386,15 @@ export default function App() {
                   <button
                     className="vote-out"
                     disabled={!voteReady || !canVote || voting}
-                    onClick={() => {
-                      setSelected(isSelected ? null : person.name);
-                      setNotice('');
-                    }}
+                    onClick={() => openConfirmation(person.name)}
                   >
-                    {isSelected ? '✓ SELECTED' : 'VOTE OUT'}
+                    VOTE OUT
                   </button>
                 </div>
               </article>
             );
           })}
         </div>
-
-        {selected && (
-          <div className="selection-notice">
-            <div>
-              <strong>{selected} selected</strong>
-              <p>Confirm your vote to eliminate this celebrity.</p>
-            </div>
-            <button
-              onClick={submitVote}
-              disabled={voting || !canVote}
-            >
-              {voting ? 'SUBMITTING...' : 'CONFIRM VOTE'}
-            </button>
-            <button onClick={() => setSelected(null)}>CANCEL</button>
-          </div>
-        )}
 
         {notice && (
           <p className="voting-note" role="status">{notice}</p>
@@ -310,6 +422,119 @@ export default function App() {
         <p>GLOBAL FAME. ONE LAST SURVIVOR.</p>
         <span>© 2026 CELEBRITY KNOCKOUT</span>
       </footer>
+
+      {selected && (
+        <div
+          style={modalStyles.overlay}
+          role="presentation"
+        >
+          <section
+            style={modalStyles.panel}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="vote-modal-title"
+          >
+            <p style={modalStyles.eyebrow}>
+              {modalStatus === 'success' ? 'VOTE CONFIRMED' : 'YOUR DECISION'}
+            </p>
+
+            <h2 id="vote-modal-title" style={modalStyles.heading}>
+              {modalStatus === 'success'
+                ? 'VOTE RECORDED'
+                : modalStatus === 'error'
+                  ? 'VOTE NOT COMPLETED'
+                  : 'CONFIRM ELIMINATION'}
+            </h2>
+
+            <p style={modalStyles.description}>
+              {modalStatus === 'success'
+                ? 'Your decision has been added to the global vote.'
+                : modalStatus === 'error'
+                  ? 'Something went wrong while recording your vote.'
+                  : 'Are you sure you want to vote this celebrity out?'}
+            </p>
+
+            {selectedPhoto ? (
+              <img
+                src={selectedPhoto}
+                alt={selected}
+                style={modalStyles.photo}
+              />
+            ) : (
+              <div style={modalStyles.placeholder}>
+                {initials(selected)}
+              </div>
+            )}
+
+            <div style={modalStyles.name}>{selected}</div>
+
+            {modalStatus === 'loading' && (
+              <div style={modalStyles.message}>
+                <span>⏳ </span>{modalMessage}
+              </div>
+            )}
+
+            {(modalStatus === 'success' || modalStatus === 'error') && (
+              <div style={modalStyles.message} role="status">
+                {modalStatus === 'success' ? '✓ ' : '⚠ '}
+                {modalMessage}
+              </div>
+            )}
+
+            {modalStatus === 'confirm' && (
+              <>
+                <button
+                  type="button"
+                  style={modalStyles.confirm}
+                  onClick={submitVote}
+                  disabled={voting}
+                >
+                  CONFIRM VOTE
+                </button>
+                <button
+                  type="button"
+                  style={modalStyles.cancel}
+                  onClick={closeConfirmation}
+                >
+                  CANCEL
+                </button>
+              </>
+            )}
+
+            {modalStatus === 'error' && (
+              <>
+                <button
+                  type="button"
+                  style={modalStyles.confirm}
+                  onClick={() => {
+                    setModalStatus('confirm');
+                    setModalMessage('');
+                  }}
+                >
+                  TRY AGAIN
+                </button>
+                <button
+                  type="button"
+                  style={modalStyles.cancel}
+                  onClick={closeConfirmation}
+                >
+                  CLOSE
+                </button>
+              </>
+            )}
+
+            {modalStatus === 'success' && (
+              <button
+                type="button"
+                style={modalStyles.confirm}
+                onClick={closeConfirmation}
+              >
+                DONE
+              </button>
+            )}
+          </section>
+        </div>
+      )}
     </main>
   );
 }
