@@ -14,6 +14,7 @@ const CELEBRITIES = [
 ];
 
 const ROUND_HOURS = 12;
+const MAX_MESSAGE_LENGTH = 240;
 
 function getVoterId(request) {
   const cookie = request.headers.get('Cookie') || '';
@@ -55,6 +56,25 @@ async function ensureActivityTable(DB) {
   await DB.prepare(`
     CREATE INDEX IF NOT EXISTS idx_vote_activity_championship
     ON vote_activity(championship_id, created_at)
+  `).run();
+}
+
+async function ensureMessagesTable(DB) {
+  await DB.prepare(`
+    CREATE TABLE IF NOT EXISTS vote_messages (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      championship_id INTEGER NOT NULL,
+      round_id INTEGER NOT NULL,
+      celebrity_id TEXT NOT NULL,
+      country_code TEXT,
+      message TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `).run();
+
+  await DB.prepare(`
+    CREATE INDEX IF NOT EXISTS idx_vote_messages_championship
+    ON vote_messages(championship_id, id)
   `).run();
 }
 
@@ -115,10 +135,28 @@ async function getActivityStats(DB, championshipId) {
     ORDER BY e.eliminated_at DESC
   `).bind(championshipId).all();
 
+  const messages = await DB.prepare(`
+    SELECT
+      m.id,
+      m.celebrity_id,
+      c.name AS celebrity_name,
+      m.country_code,
+      m.message,
+      m.created_at,
+      r.round_number
+    FROM vote_messages m
+    LEFT JOIN celebrities c ON c.id = m.celebrity_id
+    LEFT JOIN rounds r ON r.id = m.round_id
+    WHERE m.championship_id = ?
+    ORDER BY m.id DESC
+    LIMIT 30
+  `).bind(championshipId).all();
+
   return {
     liveVotes: live.results || [],
     topCountries: countries.results || [],
-    graveyard: graveyard.results || []
+    graveyard: graveyard.results || [],
+    voteMessages: messages.results || []
   };
 }
 
@@ -350,6 +388,7 @@ export async function onRequestGet({ request, env }) {
     }
 
     await ensureActivityTable(env.DB);
+    await ensureMessagesTable(env.DB);
 
     const { championship, round } =
       await getCurrentChampionship(env.DB);
@@ -430,7 +469,8 @@ export async function onRequestGet({ request, env }) {
 
       liveVotes: activity.liveVotes,
       topCountries: activity.topCountries,
-      graveyard: activity.graveyard
+      graveyard: activity.graveyard,
+      voteMessages: activity.voteMessages
 
     }, 200, cookie);
 
@@ -464,7 +504,18 @@ export async function onRequestPost({ request, env }) {
       }, 400);
     }
 
+    const message = typeof body.message === 'string'
+      ? body.message.trim()
+      : '';
+
+    if (message.length > MAX_MESSAGE_LENGTH) {
+      return reply({
+        error: `Your message must be ${MAX_MESSAGE_LENGTH} characters or fewer.`
+      }, 400);
+    }
+
     await ensureActivityTable(env.DB);
+    await ensureMessagesTable(env.DB);
 
     const { championship, round } =
       await getCurrentChampionship(env.DB);
@@ -499,38 +550,56 @@ export async function onRequestPost({ request, env }) {
 
     const countryCode = getCountryCode(request);
 
-    try {
-      await env.DB.batch([
-        env.DB.prepare(`
-          INSERT INTO round_votes
-          (round_id, celebrity_id, voter_id)
-          VALUES (?, ?, ?)
-        `).bind(round.id, celebrity, voterId),
+    const statements = [
+      env.DB.prepare(`
+        INSERT INTO round_votes
+        (round_id, celebrity_id, voter_id)
+        VALUES (?, ?, ?)
+      `).bind(round.id, celebrity, voterId),
 
-        env.DB.prepare(`
-          INSERT INTO votes
-          (celebrity_id, voter_id)
-          VALUES (?, ?)
-        `).bind(celebrity, voterId),
+      env.DB.prepare(`
+        INSERT INTO votes
+        (celebrity_id, voter_id)
+        VALUES (?, ?)
+      `).bind(celebrity, voterId),
 
+      env.DB.prepare(`
+        INSERT INTO vote_activity
+        (championship_id, round_id, celebrity_id, country_code)
+        VALUES (?, ?, ?, ?)
+      `).bind(
+        championship.id,
+        round.id,
+        celebrity,
+        countryCode
+      )
+    ];
+
+    if (message) {
+      statements.push(
         env.DB.prepare(`
-          INSERT INTO vote_activity
-          (championship_id, round_id, celebrity_id, country_code)
-          VALUES (?, ?, ?, ?)
+          INSERT INTO vote_messages
+          (championship_id, round_id, celebrity_id, country_code, message)
+          VALUES (?, ?, ?, ?, ?)
         `).bind(
           championship.id,
           round.id,
           celebrity,
-          countryCode
+          countryCode,
+          message
         )
-      ]);
+      );
+    }
+
+    try {
+      await env.DB.batch(statements);
 
     } catch (error) {
-      const message = String(error.message || '').toLowerCase();
+      const errorMessage = String(error.message || '').toLowerCase();
 
       if (
-        message.includes('unique') ||
-        message.includes('constraint')
+        errorMessage.includes('unique') ||
+        errorMessage.includes('constraint')
       ) {
         return reply({
           error: 'You have already voted in this round.'
