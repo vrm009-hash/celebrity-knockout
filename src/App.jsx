@@ -422,7 +422,6 @@ export default function App() {
           <i /> GLOBAL SHOWDOWN
         </span>
       </header>
-<TrafficStrip />
       <section className="hero" id="top">
         <div className="hero-glow" />
         <p className="eyebrow">THE WORLD'S BIGGEST CELEBRITY SHOWDOWN</p>
