@@ -551,7 +551,7 @@ export default function App() {
           Ties are displayed in the original contestant order.
         </p>
       </section>
-
+      <ActivitySections />
       {/* CELEBRITY ARENA */}
       <section className="competition" id="contestants">
         <div className="competition-top">
