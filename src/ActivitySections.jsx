@@ -77,6 +77,13 @@ const styles = {
     color: '#dfbb76',
     letterSpacing: '1px',
     fontWeight: 800
+  },
+  message: {
+    background: '#101217',
+    border: '1px solid #292b32',
+    borderRadius: '10px',
+    padding: '14px',
+    marginTop: '12px'
   }
 };
 
@@ -125,7 +132,8 @@ export default function ActivitySections() {
   const [data, setData] = useState({
     liveVotes: [],
     topCountries: [],
-    graveyard: []
+    graveyard: [],
+    voteMessages: []
   });
 
   const [loading, setLoading] = useState(true);
@@ -149,7 +157,8 @@ export default function ActivitySections() {
         setData({
           liveVotes: result.liveVotes || [],
           topCountries: result.topCountries || [],
-          graveyard: result.graveyard || []
+          graveyard: result.graveyard || [],
+          voteMessages: result.voteMessages || []
         });
 
         setLastUpdated(new Date());
@@ -193,23 +202,20 @@ export default function ActivitySections() {
         </div>
 
         <div style={styles.subtitle}>
-          The latest votes from around the world
+          The latest 5 votes from around the world
         </div>
 
         {loading ? (
           <div style={styles.empty}>Loading live activity...</div>
         ) : data.liveVotes.length === 0 ? (
           <div style={styles.empty}>
-            <div style={{ fontSize: '27px', marginBottom: '8px' }}>
-              ◉
-            </div>
             No new votes recorded yet.
             <div style={{ marginTop: '6px' }}>
               Be the first to make your mark.
             </div>
           </div>
         ) : (
-          data.liveVotes.map(vote => (
+          data.liveVotes.slice(0, 5).map(vote => (
             <div key={vote.id} style={styles.item}>
               <div style={styles.flag}>
                 {flag(vote.country_code)}
@@ -243,6 +249,79 @@ export default function ActivitySections() {
         )}
       </div>
 
+      {/* PUBLIC VOTER MESSAGES */}
+
+      <div style={styles.panel}>
+        <h2 style={styles.heading}>THE PEOPLE HAVE SPOKEN</h2>
+
+        <div style={styles.subtitle}>
+          Real messages from people casting their elimination votes
+        </div>
+
+        {loading ? (
+          <div style={styles.empty}>Loading public messages...</div>
+        ) : data.voteMessages.length === 0 ? (
+          <div style={styles.empty}>
+            <div style={{ fontSize: '28px', marginBottom: '8px' }}>
+              💬
+            </div>
+            No public messages yet.
+            <div style={{ marginTop: '6px' }}>
+              Share your reason when casting your next vote.
+            </div>
+          </div>
+        ) : (
+          data.voteMessages.map((item, index) => (
+            <div
+              key={item.id || index}
+              style={styles.message}
+            >
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '9px',
+                marginBottom: '10px'
+              }}>
+                <span style={{ fontSize: '21px' }}>
+                  {flag(item.country_code)}
+                </span>
+
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={styles.name}>
+                    {countryName(item.country_code)}
+                  </div>
+
+                  <div style={styles.muted}>
+                    VOTED AGAINST {item.celebrity_name || item.celebrity_id}
+                  </div>
+                </div>
+
+                <span style={styles.time}>
+                  {timeAgo(item.created_at)}
+                </span>
+              </div>
+
+              <div style={{
+                fontSize: '14px',
+                lineHeight: 1.65,
+                color: '#f0eee9',
+                overflowWrap: 'anywhere'
+              }}>
+                "{item.message}"
+              </div>
+            </div>
+          ))
+        )}
+
+        <div style={{
+          ...styles.muted,
+          marginTop: '14px',
+          textAlign: 'center'
+        }}>
+          Public messages refresh every 15 seconds
+        </div>
+      </div>
+
       {/* GRAVEYARD */}
 
       <div style={styles.panel}>
@@ -264,9 +343,10 @@ export default function ActivitySections() {
           </div>
         ) : (
           data.graveyard.map((person, index) => (
-            <div key={`${person.celebrity_id}-${index}`}
-              style={styles.item}>
-
+            <div
+              key={`${person.celebrity_id}-${index}`}
+              style={styles.item}
+            >
               <div style={{
                 fontSize: '24px',
                 width: '34px'
