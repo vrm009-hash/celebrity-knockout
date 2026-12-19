@@ -84,6 +84,19 @@ const styles = {
     borderRadius: '10px',
     padding: '14px',
     marginTop: '12px'
+  },
+  messageButton: {
+    width: '100%',
+    marginTop: '16px',
+    padding: '12px',
+    border: '1px solid #dfbb76',
+    borderRadius: '8px',
+    background: 'linear-gradient(135deg,#dfbb76,#f5dca3)',
+    color: '#17130b',
+    fontSize: '12px',
+    fontWeight: 900,
+    letterSpacing: '1px',
+    cursor: 'pointer'
   }
 };
 
@@ -138,6 +151,7 @@ export default function ActivitySections() {
 
   const [loading, setLoading] = useState(true);
   const [lastUpdated, setLastUpdated] = useState(null);
+  const [showAllMessages, setShowAllMessages] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -177,6 +191,10 @@ export default function ActivitySections() {
       clearInterval(timer);
     };
   }, []);
+
+  const visibleMessages = showAllMessages
+    ? data.voteMessages
+    : data.voteMessages.slice(0, 3);
 
   return (
     <section style={styles.section}>
@@ -271,46 +289,58 @@ export default function ActivitySections() {
             </div>
           </div>
         ) : (
-          data.voteMessages.slice(0, 3).map((item, index) => (
-            <div
-              key={item.id || index}
-              style={styles.message}
-            >
-              <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '9px',
-                marginBottom: '10px'
-              }}>
-                <span style={{ fontSize: '21px' }}>
-                  {flag(item.country_code)}
-                </span>
+          <>
+            {visibleMessages.map((item, index) => (
+              <div
+                key={item.id || index}
+                style={styles.message}
+              >
+                <div style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '9px',
+                  marginBottom: '10px'
+                }}>
+                  <span style={{ fontSize: '21px' }}>
+                    {flag(item.country_code)}
+                  </span>
 
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={styles.name}>
-                    {countryName(item.country_code)}
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={styles.name}>
+                      {countryName(item.country_code)}
+                    </div>
+
+                    <div style={styles.muted}>
+                      VOTED AGAINST {item.celebrity_name || item.celebrity_id}
+                    </div>
                   </div>
 
-                  <div style={styles.muted}>
-                    VOTED AGAINST {item.celebrity_name || item.celebrity_id}
-                  </div>
+                  <span style={styles.time}>
+                    {timeAgo(item.created_at)}
+                  </span>
                 </div>
 
-                <span style={styles.time}>
-                  {timeAgo(item.created_at)}
-                </span>
+                <div style={{
+                  fontSize: '14px',
+                  lineHeight: 1.65,
+                  color: '#f0eee9',
+                  overflowWrap: 'anywhere'
+                }}>
+                  "{item.message}"
+                </div>
               </div>
+            ))}
 
-              <div style={{
-                fontSize: '14px',
-                lineHeight: 1.65,
-                color: '#f0eee9',
-                overflowWrap: 'anywhere'
-              }}>
-                "{item.message}"
-              </div>
-            </div>
-          ))
+            {data.voteMessages.length > 3 && (
+              <button
+                type="button"
+                style={styles.messageButton}
+                onClick={() => setShowAllMessages(!showAllMessages)}
+              >
+                {showAllMessages ? 'SHOW LESS' : 'VIEW ALL'}
+              </button>
+            )}
+          </>
         )}
 
         <div style={{
