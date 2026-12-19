@@ -1,6 +1,6 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
-
+import ActivitySections from './ActivitySections';
 const celebrities = [
   { name: 'Cristiano Ronaldo', field: 'FOOTBALL', wiki: 'Cristiano Ronaldo' },
   { name: 'Lionel Messi', field: 'FOOTBALL', wiki: 'Lionel Messi' },
