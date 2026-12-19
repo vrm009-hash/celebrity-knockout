@@ -271,7 +271,7 @@ export default function ActivitySections() {
             </div>
           </div>
         ) : (
-          data.voteMessages.map((item, index) => (
+          data.voteMessages.slice(0, 3).map((item, index) => (
             <div
               key={item.id || index}
               style={styles.message}
