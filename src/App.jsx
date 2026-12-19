@@ -203,6 +203,7 @@ export default function App() {
   const [notice, setNotice] = useState('');
   const [modalStatus, setModalStatus] = useState('confirm');
   const [modalMessage, setModalMessage] = useState('');
+  const [voteMessage, setVoteMessage] = useState('');
   const [countdown, setCountdown] = useState('--:--:--');
 
   async function loadVoting() {
@@ -372,37 +373,41 @@ export default function App() {
   }
 
   async function submitVote() {
-    if (!selected || !canVote || voting) return;
+  if (!selected || !canVote || voting) return;
 
-    setVoting(true);
-    setModalStatus('loading');
-    setModalMessage('Your vote is being submitted. Please wait...');
+  setVoting(true);
+  setModalStatus('loading');
+  setModalMessage('Your vote is being submitted. Please wait...');
 
-    try {
-      const response = await fetch('/api/vote', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ celebrity: selected })
-      });
+  try {
+    const response = await fetch('/api/vote', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        celebrity: selected,
+        message: voteMessage.trim()
+      })
+    });
 
-      const data = await response.json();
+    const data = await response.json();
 
-      if (!response.ok) {
-        throw new Error(data.error || 'Your vote could not be submitted.');
-      }
-
-      setModalStatus('success');
-      setModalMessage(
-        `Your vote against ${selected} has been recorded successfully.`
-      );
-
-      await loadVoting();
-    } catch (error) {
-      setModalStatus('error');
-      setModalMessage(error.message);
-    } finally {
-      setVoting(false);
+    if (!response.ok) {
+      throw new Error(data.error || 'Your vote could not be submitted.');
     }
+
+    setModalStatus('success');
+    setModalMessage(
+      `Your vote against ${selected} has been recorded successfully.`
+    );
+
+    setVoteMessage('');
+    await loadVoting();
+  } catch (error) {
+    setModalStatus('error');
+    setModalMessage(error.message);
+  } finally {
+    setVoting(false);
+  }
   }
   useEffect(() => {
     fetch('/api/visits', {
@@ -697,28 +702,64 @@ export default function App() {
             </div>
 
             {modalStatus === 'confirm' && (
-              <>
-                <p style={modalStyles.description}>
-                  This vote cannot be changed. You can cast one vote per browser during each 12-hour round.
-                </p>
-                <button
-                  type="button"
-                  style={modalStyles.confirm}
-                  onClick={submitVote}
-                  disabled={voting || !canVote}
-                >
-                  CONFIRM ELIMINATION VOTE
-                </button>
-                <button
-                  type="button"
-                  style={modalStyles.cancel}
-                  onClick={closeConfirmation}
-                  disabled={voting}
-                >
-                  CANCEL
-                </button>
-              </>
-            )}
+  <>
+    <p style={modalStyles.description}>
+      This vote cannot be changed. You can cast one vote per browser during each 12-hour round.
+    </p>
+
+    <textarea
+      value={voteMessage}
+      onChange={event => setVoteMessage(event.target.value.slice(0, 240))}
+      maxLength={240}
+      rows={3}
+      placeholder="Why should this celebrity be eliminated? (Optional)"
+      disabled={voting}
+      style={{
+        width: '100%',
+        boxSizing: 'border-box',
+        minHeight: '85px',
+        marginTop: '12px',
+        marginBottom: '5px',
+        padding: '12px',
+        borderRadius: '10px',
+        border: '1px solid rgba(255,255,255,0.2)',
+        background: '#101116',
+        color: '#ffffff',
+        font: 'inherit',
+        fontSize: '14px',
+        resize: 'vertical',
+        outline: 'none'
+      }}
+    />
+
+    <div style={{
+      textAlign: 'right',
+      fontSize: '11px',
+      color: '#999',
+      marginBottom: '12px'
+    }}>
+      {voteMessage.length}/240
+    </div>
+
+    <button
+      type="button"
+      style={modalStyles.confirm}
+      onClick={submitVote}
+      disabled={voting || !canVote}
+    >
+      CONFIRM ELIMINATION VOTE
+    </button>
+
+    <button
+      type="button"
+      style={modalStyles.cancel}
+      onClick={closeConfirmation}
+      disabled={voting}
+    >
+      CANCEL
+    </button>
+  </>
+)}
 
             {modalStatus === 'loading' && (
               <div style={modalStyles.message}>
