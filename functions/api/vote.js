@@ -40,6 +40,88 @@ function sqlDate(date) {
   return date.toISOString().slice(0, 19).replace('T', ' ');
 }
 
+async function ensureActivityTable(DB) {
+  await DB.prepare(`
+    CREATE TABLE IF NOT EXISTS vote_activity (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      championship_id INTEGER NOT NULL,
+      round_id INTEGER NOT NULL,
+      celebrity_id TEXT NOT NULL,
+      country_code TEXT,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `).run();
+
+  await DB.prepare(`
+    CREATE INDEX IF NOT EXISTS idx_vote_activity_championship
+    ON vote_activity(championship_id, created_at)
+  `).run();
+}
+
+function getCountryCode(request) {
+  const code = (
+    request.cf?.country ||
+    request.headers.get('CF-IPCountry') ||
+    ''
+  ).toUpperCase();
+
+  if (!/^[A-Z]{2}$/.test(code) || code === 'XX') {
+    return null;
+  }
+
+  return code;
+}
+
+async function getActivityStats(DB, championshipId) {
+  const live = await DB.prepare(`
+    SELECT
+      a.id,
+      a.celebrity_id,
+      c.name AS celebrity_name,
+      a.country_code,
+      a.created_at,
+      r.round_number
+    FROM vote_activity a
+    LEFT JOIN celebrities c ON c.id = a.celebrity_id
+    LEFT JOIN rounds r ON r.id = a.round_id
+    WHERE a.championship_id = ?
+    ORDER BY a.id DESC
+    LIMIT 30
+  `).bind(championshipId).all();
+
+  const countries = await DB.prepare(`
+    SELECT
+      country_code,
+      COUNT(*) AS votes
+    FROM vote_activity
+    WHERE championship_id = ?
+      AND country_code IS NOT NULL
+    GROUP BY country_code
+    ORDER BY votes DESC, country_code ASC
+    LIMIT 5
+  `).bind(championshipId).all();
+
+  const graveyard = await DB.prepare(`
+    SELECT
+      e.celebrity_id,
+      c.name AS celebrity_name,
+      e.vote_count,
+      e.eliminated_at,
+      r.round_number
+    FROM eliminations e
+    LEFT JOIN celebrities c ON c.id = e.celebrity_id
+    LEFT JOIN rounds r ON r.id = e.round_id
+    WHERE e.championship_id = ?
+    ORDER BY e.eliminated_at DESC
+  `).bind(championshipId).all();
+
+  return {
+    liveVotes: live.results || [],
+    topCountries: countries.results || [],
+    graveyard: graveyard.results || []
+  };
+}
+
 async function seedCelebrities(DB) {
   await DB.batch(
     CELEBRITIES.map(name =>
@@ -267,6 +349,8 @@ export async function onRequestGet({ request, env }) {
       cookie = makeCookie(voterId);
     }
 
+    await ensureActivityTable(env.DB);
+
     const { championship, round } =
       await getCurrentChampionship(env.DB);
 
@@ -315,6 +399,11 @@ export async function onRequestGet({ request, env }) {
       championship.id
     );
 
+    const activity = await getActivityStats(
+      env.DB,
+      championship.id
+    );
+
     return reply({
       votes: lifetime.results || [],
       canVote: Boolean(round) && !alreadyVoted,
@@ -337,7 +426,12 @@ export async function onRequestGet({ request, env }) {
       roundVotes: roundVotes.results || [],
       contestants: contestants.results || [],
       eliminations: eliminations.results || [],
-      lastCompletedRound
+      lastCompletedRound,
+
+      liveVotes: activity.liveVotes,
+      topCountries: activity.topCountries,
+      graveyard: activity.graveyard
+
     }, 200, cookie);
 
   } catch (error) {
@@ -370,6 +464,8 @@ export async function onRequestPost({ request, env }) {
       }, 400);
     }
 
+    await ensureActivityTable(env.DB);
+
     const { championship, round } =
       await getCurrentChampionship(env.DB);
 
@@ -401,6 +497,8 @@ export async function onRequestPost({ request, env }) {
       }, 400);
     }
 
+    const countryCode = getCountryCode(request);
+
     try {
       await env.DB.batch([
         env.DB.prepare(`
@@ -413,7 +511,18 @@ export async function onRequestPost({ request, env }) {
           INSERT INTO votes
           (celebrity_id, voter_id)
           VALUES (?, ?)
-        `).bind(celebrity, voterId)
+        `).bind(celebrity, voterId),
+
+        env.DB.prepare(`
+          INSERT INTO vote_activity
+          (championship_id, round_id, celebrity_id, country_code)
+          VALUES (?, ?, ?, ?)
+        `).bind(
+          championship.id,
+          round.id,
+          celebrity,
+          countryCode
+        )
       ]);
 
     } catch (error) {
